@@ -35,15 +35,17 @@ def salvar_dados(dados):
 def atualizar_progresso(video_id: str, segundos: float, duracao: float):
     dados = carregar_dados()
     progresso = dados.setdefault("progresso_aulas", {})
-    
-    porcentagem = (segundos / duracao * 100) if duracao > 0 else 0
-    concluido = porcentagem >= 90 # Considera concluído a partir de 90%
-    
+    anterior = progresso.get(video_id, {})
+    # a evolucao usa o MAIOR ponto ja assistido (voltar o video nao faz a barra recuar);
+    # 'segundos_assistidos' continua sendo a posicao atual, para retomar de onde parou
+    maior = max(segundos, anterior.get("maior_ponto", anterior.get("segundos_assistidos", 0)) or 0)
+    porcentagem = min(100.0, (maior / duracao * 100)) if duracao > 0 else 0
     progresso[video_id] = {
         "segundos_assistidos": round(segundos, 1),
+        "maior_ponto": round(maior, 1),
         "duracao": round(duracao, 1),
         "porcentagem": round(porcentagem, 1),
-        "concluido": concluido
+        "concluido": porcentagem >= 90,        # concluida a partir de 90%
     }
     salvar_dados(dados)
     return progresso[video_id]

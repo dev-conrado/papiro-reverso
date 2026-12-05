@@ -2,6 +2,7 @@ import os
 import re
 import csv
 import random
+import zlib
 from pathlib import Path
 import genanki
 from config import DIR_ANKI
@@ -138,7 +139,7 @@ QUESTAO_MODEL = genanki.Model(
 
 def gerar_id_deck(nome_materia: str) -> int:
     """Gera um ID numérico estável para o deck do Anki baseado no nome."""
-    return abs(hash(nome_materia)) % (10 ** 9)
+    return zlib.crc32(nome_materia.encode("utf-8")) % (10 ** 9)      # estavel entre execucoes (hash() muda a cada vez e duplicava o baralho)
 
 def exportar_para_anki(dados_aula: dict, nome_base_arquivo: str) -> dict:
     """

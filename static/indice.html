@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Papiro Reverso – Índice TEC</title>
+<style>
+  :root{--bg:#f4f6f9;--painel:#fff;--borda:#d8dee4;--txt:#24292f;--mudo:#6b7280;--azul:#0969da;--verde:#1a7f37;--sel:#dbeafe;--hover:#eef2f7}
+  @media (prefers-color-scheme:dark){:root{--bg:#0d1117;--painel:#161b22;--borda:#30363d;--txt:#e6edf3;--mudo:#8b949e;--azul:#58a6ff;--verde:#3fb950;--sel:#1f3350;--hover:#1c2330}}
+  *{box-sizing:border-box} html,body{height:100%;margin:0}
+  body{font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);display:flex;flex-direction:column}
+  header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 14px;background:var(--painel);border-bottom:1px solid var(--borda)}
+  header h1{font-size:16px;margin:0 8px 0 0}
+  select,input,button{font:inherit;color:var(--txt);background:var(--painel);border:1px solid var(--borda);border-radius:6px;padding:6px 10px}
+  button{cursor:pointer} button:hover{background:var(--hover)} button.p{background:var(--azul);border-color:var(--azul);color:#fff}
+  .mudo{color:var(--mudo)} .grow{flex:1}
+  main{flex:1;display:flex;min-height:0}
+  aside{width:360px;max-width:42%;border-right:1px solid var(--borda);background:var(--painel);display:flex;flex-direction:column;min-height:0}
+  aside .busca{padding:10px;border-bottom:1px solid var(--borda)} aside .busca input{width:100%}
+  #arvore{overflow:auto;padding:6px 6px 24px;flex:1}
+  #arvore ul{list-style:none;margin:0;padding-left:16px} #arvore>ul{padding-left:2px}
+  .linha{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:6px;cursor:pointer}
+  .linha:hover{background:var(--hover)} .linha.sel{background:var(--sel)}
+  .seta{width:14px;color:var(--mudo);flex:none;text-align:center}
+  .ponto{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--mudo);flex:none}
+  .ponto.ok{background:var(--verde);border-color:var(--verde)}
+  .tit{flex:1;min-width:0;overflow-wrap:anywhere}
+  .pasta>.linha .tit{font-weight:600}
+  .tag{font-size:10px;padding:0 5px;border-radius:8px;border:1px solid var(--borda);color:var(--mudo)}
+  .tag.on{color:var(--verde);border-color:var(--verde)}
+  section{flex:1;display:flex;flex-direction:column;min-width:0;padding:14px;gap:10px}
+  .topo h2{margin:0 0 4px;font-size:17px} .abas{display:flex;gap:6px;flex-wrap:wrap}
+  .abas button.ativa{background:var(--azul);border-color:var(--azul);color:#fff}
+  .painel{flex:1;min-height:0;background:var(--painel);border:1px solid var(--borda);border-radius:8px;overflow:auto;display:flex;flex-direction:column}
+  .painel iframe{flex:1;width:100%;border:0;min-height:60vh;background:#fff} .painel img{max-width:100%;display:block;margin:0 auto}
+  .vazio,.video-info{padding:18px} .video-wrap{aspect-ratio:16/9;width:100%;max-height:70vh;background:#000} .video-wrap iframe{width:100%;height:100%;border:0;min-height:0}
+  .linha-form{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap} .linha-form input{flex:1;min-width:200px}
+  dialog{border:1px solid var(--borda);border-radius:10px;background:var(--painel);color:var(--txt);padding:18px;min-width:320px}
+  dialog label{display:block;margin:8px 0 3px} dialog input{width:100%} dialog::backdrop{background:#0006}
+  pre{margin:0;padding:10px;white-space:pre-wrap;max-height:30vh;overflow:auto;background:var(--bg);border-top:1px solid var(--borda);font-size:12px}
+  #aviso{padding:6px 14px;background:#fff8e6;color:#7a4b00;border-bottom:1px solid #e9d29a;display:none}
+</style>
+</head>
+<body>
+<div id="aviso"></div>
+<header>
+  <h1>Índice TEC</h1>
+  <label class="mudo">Conta <select id="conta"></select></label>
+  <span id="contagem" class="mudo"></span>
+  <span class="grow"></span>
+  <button id="btnSync" title="Importa o que estiver em contas/&lt;login&gt;/entrada/ e organiza em aulas/">Sincronizar pasta</button>
+  <button id="btnRobo" title="Executa o robô diário (tec_robo.py)">Rodar robô</button>
+  <button id="btnConta" class="p">+ Conta</button>
+</header>
+<main>
+  <aside>
+    <div class="busca"><input id="busca" type="search" placeholder="Buscar no índice…"></div>
+    <div id="arvore"></div>
+  </aside>
+  <section>
+    <div class="topo">
+      <h2 id="titulo">Escolha uma aula no índice</h2>
+      <div class="mudo" id="sub"></div>
+    </div>
+    <div class="abas" id="abas"></div>
+    <div class="painel" id="painel"><div class="vazio mudo">Clique em uma aula à esquerda para ver o vídeo e o conteúdo salvo (HTML, PDF ou imagem).</div></div>
+    <details id="logBox"><summary class="mudo">Log do robô</summary><pre id="log"></pre></details>
+  </section>
+</main>
+
+<dialog id="dlgConta">
+  <form method="dialog" id="formConta">
+    <strong>Adicionar conta do TEC</strong>
+    <p class="mudo" style="margin:6px 0 0">Cria a pasta <code>contas/&lt;login&gt;/</code> com as credenciais. A senha fica em texto puro nessa pasta, só no seu computador.</p>
+    <label for="cUser">Login (e-mail)</label><input id="cUser" autocomplete="off" required>
+    <label for="cPass">Senha</label><input id="cPass" type="password" autocomplete="new-password" required>
+    <div class="linha-form"><button type="button" id="cCancel">Cancelar</button><button class="p" type="submit">Salvar conta</button></div>
+  </form>
+</dialog>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const sa = (s) => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+function el(tag, attrs, ...filhos) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") e.className = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+  }
+  for (const f of filhos) e.append(f instanceof Node ? f : document.createTextNode(f));
+  return e;
+}
+async function api(url, opts) {
+  const r = await fetch(url, opts);
+  let corpo = null; try { corpo = await r.json(); } catch (_) {}
+  if (!r.ok) throw new Error((corpo && corpo.detail) || ("Erro " + r.status));
+  return corpo;
+}
+const post = (url, obj) => api(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(obj || {})});
+function aviso(msg) { const a = $("aviso"); a.textContent = msg || ""; a.style.display = msg ? "block" : "none"; }
+
+const S = {conta: "", arvore: [], sel: null, det: null, aba: "video", abertos: new Set(), poll: null};
+
+/* ---------- contas ---------- */
+async function carregarContas() {
+  const {contas} = await api("/api/tec/contas");
+  const sel = $("conta"); sel.replaceChildren();
+  if (!contas.length) sel.append(el("option", {value: ""}, "(nenhuma conta)"));
+  for (const c of contas) sel.append(el("option", {value: c.pasta}, c.usuario + (c.tem_senha ? "" : " – sem senha")));
+  S.conta = localStorage.getItem("tecConta") || "";
+  if (!contas.some((c) => c.pasta === S.conta)) {          // padrao: a conta com mais aulas na pasta
+    const melhor = [...contas].sort((a, b) => b.aulas_baixadas - a.aulas_baixadas)[0];
+    S.conta = melhor ? melhor.pasta : "";
+  }
+  sel.value = S.conta;
+}
+$("conta").addEventListener("change", async () => { S.conta = $("conta").value; localStorage.setItem("tecConta", S.conta); await carregarArvore(); if (S.sel) await abrir(S.sel); });
+$("btnConta").onclick = () => $("dlgConta").showModal();
+$("cCancel").onclick = () => $("dlgConta").close();
+$("formConta").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  try {
+    const r = await post("/api/tec/contas", {usuario: $("cUser").value, senha: $("cPass").value});
+    $("cPass").value = ""; $("dlgConta").close();
+    localStorage.setItem("tecConta", r.pasta); await carregarContas(); await carregarArvore();
+    aviso(""); alert("Conta salva em contas/" + r.pasta + "/\nJogue os arquivos das extensões em contas/" + r.pasta + "/entrada/ e clique em Sincronizar pasta.");
+  } catch (e) { alert(e.message); }
+});
+$("btnSync").onclick = async () => {
+  if (!S.conta) return alert("Cadastre uma conta primeiro.");
+  $("btnSync").disabled = true;
+  try {
+    const r = await post("/api/tec/contas/sincronizar", {conta: S.conta});
+    const falhas = r.entrada.filter((x) => x.erro);
+    aviso(falhas.length ? falhas.map((f) => f.arquivos.join(", ") + ": " + f.erro).join(" | ") : "");
+    await carregarArvore(); if (S.sel) await abrir(S.sel);
+  } catch (e) { alert(e.message); } finally { $("btnSync").disabled = false; }
+};
+$("btnRobo").onclick = async () => {
+  if (!S.conta) return alert("Cadastre uma conta primeiro.");
+  try { await post("/api/tec/robo/rodar", {conta: S.conta}); $("logBox").open = true; acompanharRobo(); } catch (e) { alert(e.message); }
+};
+function acompanharRobo() {
+  clearInterval(S.poll);
+  S.poll = setInterval(async () => {
+    try {
+      const r = await api("/api/tec/robo/log"); $("log").textContent = r.log || "(sem saída ainda)";
+      if (!r.rodando) { clearInterval(S.poll); await carregarArvore(); if (S.sel) await abrir(S.sel); }
+    } catch (_) { clearInterval(S.poll); }
+  }, 2500);
+}
+
+/* ---------- árvore ---------- */
+function contar(n) { // [baixadas, total] das aulas abaixo de n
+  if (n.folha) return [n.tem_html ? 1 : 0, 1];
+  let b = 0, t = 0; for (const f of n.filhos) { const [x, y] = contar(f); b += x; t += y; } return [b, t];
+}
+function casa(n, q) { return sa(n.titulo).includes(q) || n.filhos.some((f) => casa(f, q)); }
+function contem(n, chave) { return n.chave === chave || n.filhos.some((f) => contem(f, chave)); }
+function desenhar(nos, q) {
+  const ul = el("ul");
+  for (const n of nos) {
+    if (q && !casa(n, q)) continue;
+    const aberto = q ? true : S.abertos.has(n.chave) || (S.sel && contem(n, S.sel));
+    const li = el("li", {class: n.folha ? "aula" : "pasta"});
+    const linha = el("div", {class: "linha" + (n.chave === S.sel ? " sel" : "")});
+    if (n.folha) {
+      linha.append(el("span", {class: "seta"}, ""), el("span", {class: "ponto" + (n.tem_html ? " ok" : "")}),
+        el("span", {class: "tit"}, n.titulo));
+      for (const [k, rot] of [["tem_video", "V"], ["tem_html", "H"], ["tem_pdf", "P"]])
+        linha.append(el("span", {class: "tag" + (n[k] ? " on" : ""), title: {V: "vídeo", H: "aula em HTML", P: "PDF"}[rot]}, rot));
+      linha.onclick = () => abrir(n.chave);
+    } else {
+      const [b, t] = contar(n);
+      linha.append(el("span", {class: "seta"}, n.filhos.length ? (aberto ? "▾" : "▸") : "·"), el("span", {class: "tit"}, n.titulo),
+        el("span", {class: "mudo"}, t ? `${b}/${t}` : ""));
+      linha.onclick = () => { if (S.abertos.has(n.chave)) S.abertos.delete(n.chave); else S.abertos.add(n.chave); redesenhar(); };
+    }
+    li.append(linha);
+    if (!n.folha && n.filhos.length && aberto) li.append(desenhar(n.filhos, q));
+    ul.append(li);
+  }
+  return ul;
+}
+function redesenhar() { $("arvore").replaceChildren(desenhar(S.arvore, sa($("busca").value.trim()))); }
+$("busca").addEventListener("input", redesenhar);
+async function carregarArvore() {
+  const r = await api("/api/indice" + (S.conta ? "?conta=" + encodeURIComponent(S.conta) : ""));
+  S.arvore = r.arvore;
+  $("contagem").textContent = `${r.contagem.baixadas} de ${r.contagem.aulas} aulas na pasta desta conta`;
+  if (!r.arvore.length) $("arvore").replaceChildren(el("div", {class: "vazio mudo"},
+    "O índice está vazio. Salve uma página de aula do TEC com o SingleFile, coloque em contas/<login>/entrada/ e clique em “Sincronizar pasta” (o índice lateral vem junto), ou rode o robô."));
+  else redesenhar();
+}
+
+/* ---------- viewer ---------- */
+const ABAS = [["video", "Vídeo"], ["html", "Aula (HTML)"], ["pdf", "PDF"], ["png", "Imagem"]];
+async function abrir(chave) {
+  S.sel = chave; history.replaceState(null, "", "#" + chave); redesenhar();
+  try { S.det = await api(`/api/indice/no/${encodeURIComponent(chave)}` + (S.conta ? "?conta=" + encodeURIComponent(S.conta) : "")); }
+  catch (e) { return aviso(e.message); }
+  $("titulo").textContent = S.det.titulo;
+  const sub = $("sub"); sub.replaceChildren();
+  if (S.det.url_tec) sub.append(el("a", {href: S.det.url_tec, target: "_blank", rel: "noopener"}, "Abrir no TEC"));
+  const pronto = S.det.html ? "aula salva" : "aula ainda não baixada";
+  sub.append(" · " + pronto + (S.det.transcrita ? " · vídeo transcrito" : ""));
+  if (!S.det.folha) { $("abas").replaceChildren(); $("painel").replaceChildren(el("div", {class: "vazio mudo"}, "Pasta do índice – escolha uma aula dentro dela.")); return; }
+  if (!ABAS.some(([k]) => k === S.aba && (k === "video" || S.det[k]))) S.aba = S.det.html ? "html" : "video";
+  desenharAbas();
+}
+function desenharAbas() {
+  const box = $("abas"); box.replaceChildren();
+  for (const [k, rot] of ABAS) {
+    const tem = k === "video" ? true : !!S.det[k];
+    box.append(el("button", {class: (S.aba === k ? "ativa" : "") + (tem ? "" : " mudo"), onclick: () => { S.aba = k; desenharAbas(); }}, rot));
+  }
+  const p = $("painel"); p.replaceChildren();
+  const d = S.det;
+  if (S.aba === "video") return painelVideo(p, d);
+  const url = d[S.aba];
+  if (!url) return p.append(el("div", {class: "vazio mudo"}, "Ainda não há este arquivo para esta conta. Coloque-o em contas/<login>/entrada/ e clique em “Sincronizar pasta”, ou deixe o robô baixar."));
+  if (S.aba === "png") p.append(el("img", {src: url, alt: d.titulo}));
+  else p.append(el("iframe", {src: url, title: d.titulo, sandbox: ""}));
+}
+function painelVideo(p, d) {
+  if (d.youtube_id) p.append(el("div", {class: "video-wrap"}, el("iframe", {src: "https://www.youtube.com/embed/" + encodeURIComponent(d.youtube_id), allowfullscreen: "", title: "Videoaula"})));
+  const info = el("div", {class: "video-info"});
+  if (!d.youtube_id) info.append(el("div", {class: "mudo"}, d.video_url ? "Vídeo que não é do YouTube: " : "Nenhum vídeo ligado a esta aula ainda. Cole o link do YouTube abaixo."));
+  if (d.video_url && !d.youtube_id) info.append(el("a", {href: d.video_url, target: "_blank", rel: "noopener"}, d.video_url));
+  const campo = el("input", {type: "url", placeholder: "https://www.youtube.com/watch?v=…", value: d.video_url || ""});
+  info.append(el("div", {class: "linha-form"}, campo, el("button", {onclick: async () => {
+    try { await post(`/api/indice/no/${encodeURIComponent(d.chave)}/video`, {url: campo.value}); await carregarArvore(); await abrir(d.chave); } catch (e) { alert(e.message); }
+  }}, "Salvar link do vídeo")));
+  if (d.youtube_id) info.append(el("div", {class: "linha-form"}, el("button", {onclick: async (ev) => {
+    ev.target.disabled = true;
+    try { await post(`/api/aula/${encodeURIComponent(d.youtube_id)}/preparar`, {titulo: d.titulo}); ev.target.textContent = "Processando em segundo plano…"; }
+    catch (e) { alert(e.message); ev.target.disabled = false; }
+  }}, d.transcrita ? "Reanalisar aula (transcrição + TEC)" : "Preparar aula (transcrever + analisar com o texto do TEC)")));
+  p.append(info);
+}
+
+/* ---------- início ---------- */
+(async () => {
+  try {
+    await carregarContas(); await carregarArvore();
+    const h = location.hash.slice(1); if (h) await abrir(h);
+  } catch (e) { aviso("Erro ao carregar: " + e.message); }
+})();
+</script>
+</body>
+</html>

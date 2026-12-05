@@ -1,0 +1,12 @@
+# EXEMPLO de mapa em texto (esta pasta nao pertence a nenhum video: copie o formato para a pasta do seu video)
+# Jeito 1 - setas
+0:10 Acentuação > filho Oxitona 1:20
+Acentuação > filho Paroxitona 2:00
+Acentuação > filho Proparoxitona 2:30
+Oxitona > filho Divisão silábica 4:00
+
+# Jeito 2 - recuos, com explicacao (depois da barra) e pegadinha (depois do !)
+#   0:10 Acentuação | Regras de acentuação gráfica
+#     1:20 Oxitona | última sílaba tônica | ! Caju e Aracaju não levam acento
+#       4:00 Divisão silábica
+#     2:00 Paroxitona

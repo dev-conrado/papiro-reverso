@@ -1,0 +1,24 @@
+IA LOCAL  (funcionalidade futura - esta pasta so reserva o lugar)
+================================================================
+
+O que vai ser:
+  Uma inteligencia artificial que roda DENTRO do seu computador, sem internet e sem enviar nada para fora.
+  Ela vai:
+    1. ler o que o professor disse no video (a transcricao feita pelo Whisper);
+    2. ler o material de texto da aula (o HTML, o PDF ou a imagem do TEC Concursos);
+    3. fazer perguntas para voce, no estilo da banca do seu concurso, para voce treinar ate passar;
+    4. corrigir suas respostas, explicar onde errou e voltar no trecho certo do video;
+    5. no futuro, tambem ligar as imagens de mapa mental (feitas no Gemini ou em outro lugar) aos passos da aula.
+
+Como esta pasta sera usada (planejado):
+  ia_local/modelos/      modelos de linguagem baixados (por exemplo via Ollama ou arquivos .gguf)
+  ia_local/perguntas/    perguntas geradas e seu historico de acertos e erros
+  ia_local/config.json   qual modelo usar, banca preferida, nivel de dificuldade
+
+O que JA existe e a IA local vai aproveitar:
+  - transcricao com tempo de cada trecho (banco papiro.db)
+  - texto, secoes e questoes reais das aulas do TEC (banco papiro.db)
+  - mapa mental de cada aula (dados_mapas/)
+
+Hoje nada aqui e executado. Se quiser usar uma IA agora, o programa ja aceita o Ollama (local) ou o Gemini
+(com chave) para analisar as aulas: veja AI_PROVIDER, OLLAMA_MODEL e GEMINI_API_KEY em config.py.

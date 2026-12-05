@@ -1,7 +1,7 @@
 import os
 import json
 import re
-from config import AI_PROVIDER, OLLAMA_MODEL, GEMINI_API_KEY
+from config import AI_PROVIDER, OLLAMA_MODEL, GEMINI_API_KEY, OLLAMA_NUM_CTX
 
 def montar_instrucoes_banca(banca: str) -> str:
     """Monta instrucoes especificas baseadas no estilo da banca examinadora."""
@@ -162,7 +162,7 @@ TRANSCRIÇÃO DA AULA:
                 resposta = ollama.chat(
                     model=OLLAMA_MODEL,
                     messages=[{'role': 'user', 'content': prompt}],
-                    options={'temperature': 0.3}
+                    options={'temperature': 0.3, 'num_ctx': OLLAMA_NUM_CTX}
                 )
                 conteudo = resposta['message']['content']
                 dados = extrair_json_seguro(conteudo)
@@ -313,3 +313,36 @@ TRANSCRIÇÃO DA AULA:
         ],
         "questoes": questoes_fallback
     }
+
+
+# ======================================================================
+# Chamadas de IA para o pipeline em blocos (pipeline_analise.py)
+# ======================================================================
+class IAIndisponivel(RuntimeError):
+    """Nem o Ollama nem o Gemini estao acessiveis."""
+
+
+def _ollama_ativo() -> bool:
+    import ia_provedores
+    return ia_provedores.detectar_leve()[0]["rodando"]
+
+
+def ia_disponivel() -> bool:
+    """Ha alguma IA utilizavel: Ollama / LM Studio com modelo instalado, ou Gemini com chave."""
+    import ia_provedores
+    return ia_provedores.disponivel()
+
+
+def ia_modelo_id() -> str:
+    """Entra na chave do cache: trocar de modelo gera nova analise."""
+    import ia_provedores
+    return ia_provedores.modelo_id()
+
+
+def chamar_ia_json(prompt: str, tentativas: int = 2) -> dict:
+    """Chama a IA pedindo JSON (so HTTP: nao precisa das bibliotecas ollama/google-genai). Levanta IAIndisponivel."""
+    import ia_provedores
+    try:
+        return ia_provedores.chat_json(prompt, tentativas=tentativas)
+    except ia_provedores.SemIA as e:
+        raise IAIndisponivel(str(e)) from e

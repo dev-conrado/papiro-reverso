@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Papiro Reverso</title>
+<style>
+:root{--bg:#0b1220;--painel:#111a2e;--painel2:#16213a;--borda:#243049;--txt:#e6edf7;--mudo:#8b9bb8;--azul:#3b82f6;--azul2:#60a5fa;--verde:#22c55e;--ambar:#f59e0b;--verm:#ef4444;--sbw:340px}
+*{box-sizing:border-box} html,body{height:100%;margin:0}
+body{font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);display:flex;flex-direction:column;overflow:hidden}
+button,select,input{font:inherit;color:var(--txt);background:var(--painel2);border:1px solid var(--borda);border-radius:8px;padding:6px 10px}
+button{cursor:pointer} button:hover{background:#1d2b4a} button:disabled{opacity:.5;cursor:default}
+button.p{background:var(--azul);border-color:var(--azul);color:#fff} button.p:hover{background:#2f6fdc}
+button.ico{padding:6px 9px;line-height:1} .mudo{color:var(--mudo)} .grow{flex:1}
+#topo{height:54px;display:flex;align-items:center;gap:12px;padding:0 14px;background:var(--painel);border-bottom:1px solid var(--borda);flex:none}
+.logo{font-size:17px;letter-spacing:.3px;white-space:nowrap} .logo b{color:var(--azul2)}
+#selPlaylist{max-width:300px}
+.evo{display:flex;align-items:center;gap:10px;min-width:0;flex:1;max-width:520px;margin-left:auto}
+.evo-rot{font-size:12px;color:var(--mudo);white-space:nowrap}
+.evo-barra{flex:1;height:10px;background:#1b2742;border-radius:6px;overflow:hidden;min-width:80px}
+#evoFill{height:100%;width:0;background:linear-gradient(90deg,var(--azul),var(--verde));transition:width .5s}
+#evoTxt{font-size:12px;white-space:nowrap}
+#app{flex:1;display:grid;grid-template-columns:var(--sbw) 1fr;min-height:0;transition:grid-template-columns .25s}
+body.sb-fechada #app{grid-template-columns:0 1fr} body.sb-fechada #sidebar{display:none}
+#sidebar{background:var(--painel);border-right:1px solid var(--borda);display:flex;flex-direction:column;min-height:0}
+#carregar{display:flex;gap:6px;padding:10px;border-bottom:1px solid var(--borda)} #carregar input{flex:1;min-width:0}
+#lista{overflow:auto;padding:8px;flex:1}
+.aula{display:block;border:1px solid transparent;border-radius:10px;padding:8px;margin-bottom:8px;cursor:pointer;background:var(--painel2)}
+.aula:hover{border-color:#34476d} .aula.ativa{border-color:var(--azul);box-shadow:0 0 0 1px var(--azul) inset}
+.capa{position:relative;aspect-ratio:16/9;border-radius:7px;overflow:hidden;background:linear-gradient(135deg,#1e3a8a,#0f172a)}
+.capa img{width:100%;height:100%;object-fit:cover;display:block}
+.capa .num{position:absolute;left:6px;top:6px;background:#000a;border-radius:5px;padding:0 6px;font-size:11px}
+.capa .dur{position:absolute;right:6px;bottom:6px;background:#000b;border-radius:5px;padding:0 6px;font-size:11px}
+.capa .ok{position:absolute;right:6px;top:6px;background:var(--verde);color:#04210f;border-radius:50%;width:20px;height:20px;display:none;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+.aula.feita .ok{display:flex}
+.aula .tit{margin:7px 2px 6px;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.barra{height:6px;background:#1b2742;border-radius:4px;overflow:hidden} .barra>div{height:100%;background:var(--azul);transition:width .4s} .aula.feita .barra>div{background:var(--verde)}
+.aula .meta{margin-top:4px;font-size:11px;color:var(--mudo);display:flex;justify-content:space-between}
+#principal{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:auto;padding:14px;gap:10px}
+#palco{position:relative;width:min(100%,calc(62vh * 16 / 9));margin:0 auto;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;flex:none}
+#video{position:absolute;inset:0} #video iframe{width:100%;height:100%;border:0}
+.simvideo{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#9fb0cf;background:radial-gradient(circle,#1b2a4d,#050810)}
+.simvideo b{font-size:34px;color:#fff}
+#mapa{position:absolute;display:flex;flex-direction:column;background:rgba(10,17,32,.93);border:1px solid #31456b;border-radius:10px;overflow:hidden;box-shadow:0 8px 30px #0008;min-width:200px;min-height:130px;z-index:5}
+#mapa.oculto{display:none} #mapa{container-type:inline-size}
+#mapa.janela{position:fixed;left:0;top:0;width:100vw;height:100vh;border-radius:0;z-index:60}
+@container (max-width:540px){#mapaTitulo,#mapaTempo{display:none}}
+#mapaTempo{font-size:12px;color:var(--azul2);margin:0 4px;white-space:nowrap}
+#mapaTopo{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px 6px;background:#0d1730;border-bottom:1px solid #243049;cursor:move;flex:none;user-select:none}
+#mapaTopo button{padding:2px 7px;font-size:13px;border-radius:6px;background:#16213a} #mapaTopo select{padding:2px 4px;font-size:12px;max-width:150px}
+#mapaTitulo{font-size:12px;color:var(--mudo);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-right:4px}
+#mapaCorpo{position:relative;flex:1;min-height:0;overflow:hidden;cursor:grab;touch-action:none} #mapaCorpo.arrasta{cursor:grabbing}
+#svg{width:100%;height:100%;display:block} #cena{transform-origin:0 0}
+#cena.suave{transition:transform .6s cubic-bezier(.2,.7,.2,1)} #cena.rapida{transition:transform .25s ease-out}
+.lk{fill:none;stroke:#3a4d78;stroke-width:2;opacity:0;transition:opacity .5s} .lk.vis{opacity:.9}
+.no{cursor:pointer} .no .in{opacity:0;transform:scale(.6);transform-box:fill-box;transform-origin:center;transition:opacity .5s,transform .5s cubic-bezier(.2,.9,.3,1.3)}
+.no.vis .in{opacity:1;transform:scale(1)} .no rect{fill:#1a2a4d;stroke:var(--c,#3b82f6);stroke-width:2} .no.passado rect{fill:#15213f}
+.no.ativo rect{fill:var(--c,#3b82f6);filter:drop-shadow(0 0 8px var(--c,#3b82f6))} .no text{fill:#e6edf7;font-size:12.5px;pointer-events:none} .no.ativo text{fill:#fff;font-weight:700}
+.reg{fill:#0b1220;opacity:0;transition:opacity .6s} .reg.cobre{opacity:.99} #imgDim{fill:#000;opacity:.55;transition:opacity .5s} #imgFoco{fill:none;stroke:var(--ambar);stroke-width:4;transition:all .5s}
+#vazio{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:18px;color:var(--mudo);font-size:13px}
+#detalhe{flex:none;padding:6px 10px 8px;background:#0d1730;border-top:1px solid #243049;font-size:12.5px;max-height:34%;overflow:auto}
+#detalhe b{color:#fff} #detalhe .peg{color:var(--ambar);margin-top:3px} #detalhe:empty{display:none}
+.grip{position:absolute;bottom:0;width:16px;height:16px;z-index:6;opacity:.6}
+.grip.gl{left:0;cursor:nesw-resize;background:linear-gradient(45deg,#8aa0cc 0 3px,transparent 3px 6px,#8aa0cc 6px 9px,transparent 9px)}
+.grip.gr{right:0;cursor:nwse-resize;background:linear-gradient(-45deg,#8aa0cc 0 3px,transparent 3px 6px,#8aa0cc 6px 9px,transparent 9px)}
+#mapaMini{position:absolute;right:10px;top:10px;z-index:5;display:none;background:#0d1730dd;border-color:#31456b}
+#transporte{display:flex;align-items:center;gap:6px;width:min(100%,calc(62vh * 16 / 9));margin:0 auto;flex:none;flex-wrap:wrap}
+#seekWrap{position:relative;flex:1;min-width:160px;height:26px} #seek{width:100%;margin:0;padding:0;height:26px;background:none;border:0;accent-color:var(--azul)}
+#ticks{position:absolute;left:0;right:0;top:0;bottom:0;pointer-events:none} #ticks i{position:absolute;top:3px;width:2px;height:6px;background:var(--ambar);opacity:.85;border-radius:1px}
+#tempoTxt{font-size:12px;color:var(--mudo);white-space:nowrap;min-width:92px;text-align:center}
+#passoTxt{font-size:12px;color:var(--azul2);white-space:nowrap}
+#infoAula{width:min(100%,calc(62vh * 16 / 9));margin:0 auto;display:flex;flex-direction:column;gap:8px}
+#infoAula h2{margin:2px 0;font-size:18px}
+.cartao{background:var(--painel);border:1px solid var(--borda);border-radius:10px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{font-size:12px;border:1px solid var(--borda);border-radius:12px;padding:1px 9px;color:var(--mudo)} .chip.ok{color:var(--verde);border-color:#1c5c35}
+.vazio-geral{padding:30px;text-align:center;color:var(--mudo)}
+#modais .fundo{position:fixed;inset:0;background:#000a;z-index:50;display:flex;align-items:center;justify-content:center;padding:14px}
+.modal{background:var(--painel);border:1px solid var(--borda);border-radius:14px;width:min(900px,100%);max-height:94vh;display:flex;flex-direction:column;overflow:hidden}
+.modal header{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--borda)} .modal header h3{margin:0;font-size:16px;flex:1}
+.abas{display:flex;gap:4px;padding:8px 10px 0;border-bottom:1px solid var(--borda);flex-wrap:wrap} .abas button{border-radius:8px 8px 0 0;border-bottom:0;background:transparent} .abas button.on{background:var(--painel2);color:var(--azul2)}
+.corpo{padding:14px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.lin{display:flex;align-items:center;gap:10px;flex-wrap:wrap} .lin>label{min-width:230px} .lin small{color:var(--mudo);flex-basis:100%}
+.sec{border:1px solid var(--borda);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px} .sec h4{margin:0;font-size:13px;color:var(--azul2)}
+table{border-collapse:collapse;width:100%} th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--borda);font-size:13px} th{color:var(--mudo);font-weight:500}
+.imgitem{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--borda);border-radius:10px;padding:8px} .imgitem img{width:96px;height:60px;object-fit:cover;border-radius:6px;background:#000}
+.imgitem.ativa{border-color:var(--azul)} pre{white-space:pre-wrap;background:#0b1220;border:1px solid var(--borda);border-radius:8px;padding:10px;font-size:12px;max-height:40vh;overflow:auto;margin:0}
+#editor{display:flex;gap:10px;padding:10px;min-height:0;flex:1}
+#edImgWrap{position:relative;flex:1;min-width:0;overflow:auto;background:#000;border-radius:8px;display:flex;align-items:flex-start;justify-content:center}
+#edBox{position:relative;display:inline-block;touch-action:none;cursor:crosshair} #edBox img{display:block;max-width:100%;max-height:70vh;user-select:none;-webkit-user-drag:none}
+.edReg{position:absolute;border:2px solid var(--ambar);background:#f59e0b22;pointer-events:none;font-size:11px;color:#fff} .edReg b{background:var(--ambar);color:#000;padding:0 4px}
+.edReg.sel{border-color:var(--verde);background:#22c55e30}
+#edLista{width:260px;overflow:auto;display:flex;flex-direction:column;gap:4px} #edLista button{text-align:left;font-size:12.5px;padding:5px 8px} #edLista button.sel{border-color:var(--verde)} #edLista button.feito::after{content:" ✓";color:var(--verde)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.cartaoW{border:1px solid var(--borda);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:7px;background:var(--painel2)} .cartaoW.rec{border-color:var(--azul)}
+.cartaoW .tam{font-size:20px;font-weight:700} .pbar{height:12px;background:#0b1220;border-radius:7px;overflow:hidden;border:1px solid var(--borda)}
+.pbar>div{height:100%;background:linear-gradient(90deg,var(--azul),var(--verde));transition:width .6s} .pbar.indet>div{width:35%;animation:desliza 1.1s infinite ease-in-out}
+@keyframes desliza{0%{margin-left:-35%}100%{margin-left:100%}}
+.errobox{background:#3a1218;border:1px solid #7f1d1d;color:#fecaca;border-radius:8px;padding:8px 10px;font-size:12.5px}
+#txtArea{width:100%;min-height:300px;font:13px/1.5 Consolas,"Courier New",monospace;background:#0b1220;color:#e6edf7;border:1px solid var(--borda);border-radius:8px;padding:10px;resize:vertical;tab-size:4;white-space:pre}
+.aviso-lin{font-size:12px;color:var(--ambar)} details.av summary{cursor:pointer;color:var(--ambar);font-size:12.5px}
+#qpop{position:fixed;inset:0;z-index:90;background:#000b;display:flex;align-items:center;justify-content:center;padding:16px}
+.qcard{background:#0f1a30;border:1px solid #31456b;border-radius:16px;width:min(780px,100%);max-height:94vh;overflow:auto;box-shadow:0 20px 60px #000a;display:flex;flex-direction:column}
+.qcab{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--borda);font-size:13px;color:var(--mudo)} .qcab b{color:#fff;font-size:14px}
+.qcorpo{padding:16px;display:flex;flex-direction:column;gap:12px} .qenun{font-size:16px;line-height:1.55}
+.qalt{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;padding:10px 12px;border-radius:10px;font-size:14.5px;line-height:1.45} .qalt b{min-width:24px}
+.qalt.certa{background:#0f3a22;border-color:var(--verde)} .qalt.errada{background:#3a1218;border-color:var(--verm)} .qalt:disabled{opacity:1;cursor:default}
+.qres{padding:10px 12px;border-radius:10px;font-weight:600} .qres.ok{background:#0f3a22;color:#86efac} .qres.erro{background:#3a1218;color:#fecaca}
+.qcom{background:#0b1220;border:1px solid var(--borda);border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.55;white-space:pre-line;max-height:38vh;overflow:auto}
+.qrod{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--borda);flex-wrap:wrap}
+.arq{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid var(--borda);border-radius:8px;padding:6px 10px;font-size:12.5px} .arq a{color:var(--azul2)}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0d1730;border:1px solid #31456b;border-radius:10px;padding:8px 14px;z-index:90;display:none;max-width:80vw}
+@media (max-width:900px){:root{--sbw:260px}.evo-rot{display:none}}
+</style>
+</head>
+<body>
+<header id="topo">
+  <button id="btnSidebar" class="ico" title="Mostrar/recolher a lista de aulas">☰</button>
+  <div class="logo">Papiro <b>Reverso</b></div>
+  <select id="selPlaylist" title="Playlist"></select>
+  <div class="evo" title="Sua evolução: parte do conteúdo que você já assistiu">
+    <span class="evo-rot">Sua evolução</span><div class="evo-barra"><div id="evoFill"></div></div><span id="evoTxt"></span>
+  </div>
+  <button id="btnConfig" class="ico" title="Configurações">⚙</button>
+</header>
+<div id="app">
+  <aside id="sidebar">
+    <div id="carregar"><input id="inpPlaylist" type="url" placeholder="Link de playlist ou vídeo do YouTube"><button id="btnCarregar" class="p">Carregar</button></div>
+    <div id="lista"></div>
+  </aside>
+  <main id="principal">
+    <div id="palco">
+      <div id="video"></div>
+      <div id="mapa">
+        <div id="mapaTopo">
+          <span id="mapaTitulo">Mapa mental</span><span id="mapaTempo">0:00</span><span class="grow"></span>
+          <select id="selVisual" title="O que mostrar: mapa gerado ou uma imagem sua"></select>
+          <button id="mBtnPlay" title="Reproduzir / pausar">▶</button>
+          <button id="mBtnModo" title="Alternar: aparecer conforme o vídeo / mostrar tudo">⏱</button>
+          <button id="mBtnAnt" title="Passo anterior (←)">⏮</button><button id="mBtnProx" title="Próximo passo (→)">⏭</button>
+          <button id="mBtnMenos" title="Diminuir zoom">−</button><button id="mBtnMais" title="Aumentar zoom">+</button><button id="mBtnCentro" title="Centralizar">🎯</button>
+          <button id="mBtnQuarto" title="Tamanho padrão (1/4 do vídeo)">¼</button><button id="mBtnExpandir" title="Expandir sobre o vídeo / voltar">⤢</button><button id="mBtnJanela" title="Tela inteira do navegador (Esc para sair)">▣</button><button id="mBtnMin" title="Minimizar">_</button>
+        </div>
+        <div id="mapaCorpo"><svg id="svg" xmlns="http://www.w3.org/2000/svg"><g id="cena" class="suave"></g></svg><div id="vazio"></div></div>
+        <div id="detalhe"></div>
+        <div class="grip gl"></div><div class="grip gr"></div>
+      </div>
+      <button id="mapaMini" title="Mostrar o mapa mental">🧠 Mapa</button>
+    </div>
+    <div id="transporte">
+      <button id="tAnt" class="ico" title="Passo anterior">⏮</button><button id="tVolta" class="ico" title="Voltar 10 s">⏪ 10</button>
+      <button id="tPlay" class="ico p" title="Reproduzir / pausar (espaço)">▶</button>
+      <button id="tFrente" class="ico" title="Avançar 10 s">10 ⏩</button><button id="tProx" class="ico" title="Próximo passo">⏭</button>
+      <div id="seekWrap"><div id="ticks"></div><input id="seek" type="range" min="0" max="1000" value="0"></div>
+      <span id="tempoTxt">0:00 / 0:00</span>
+      <select id="selVel" title="Velocidade"><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>2</option></select>
+      <input id="vol" type="range" min="0" max="100" value="80" style="width:70px;padding:0" title="Volume">
+      <button id="tTela" class="ico" title="Tela cheia (com o mapa)">⛶</button>
+      <span id="passoTxt"></span>
+    </div>
+    <section id="infoAula"></section>
+  </main>
+</div>
+<div id="modais"></div>
+<div id="toast"></div>
+<script>
+"use strict";
+/* ======================= utilidades ======================= */
+const $ = (id) => document.getElementById(id);
+function el(tag, attrs, ...filhos) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === false || v == null) continue;
+    if (k === "class") e.className = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "value") e.value = v; else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const f of filhos.flat()) if (f != null && f !== false) e.append(f instanceof Node ? f : document.createTextNode(f));
+  return e;
+}
+async function api(url, opts) {
+  const r = await fetch(url, opts);
+  let corpo = null; try { corpo = await r.json(); } catch (_) {}
+  if (!r.ok) throw new Error((corpo && corpo.detail) || ("Erro " + r.status));
+  return corpo;
+}
+const post = (url, obj) => api(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(obj || {})});
+const fmt = (s) => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const Q = new URLSearchParams(location.search);
+const SIM = Q.get("player") === "sim";
+let toastT = null;
+function toast(msg, ms = 3500) { const t = $("toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(toastT); toastT = setTimeout(() => { t.style.display = "none"; }, ms); }
+const lerArquivo = (f) => new Promise((ok, err) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => err(new Error("Não consegui ler o arquivo.")); r.readAsDataURL(f); });
+
+/* ======================= estado ======================= */
+const S = {
+  cfg: null, dados: null, playlist: null, aulas: [], progresso: {}, atual: null,
+  mapa: null, passos: [], indicePasso: new Map(), idx: -1, t: 0, dur: 0, player: null, tocando: false,
+  vista: {x: 0, y: 0, k: 1}, camUser: false, layout: null, imgs: [], visual: "mapa", imgDim: {},
+  material: null, ultimoReporte: 0, retomar: 0,
+};
+window.PLAT = S;                      // facilita depuracao e testes
+
+/* ---- configuracao (salva no servidor, com pequeno atraso para agrupar mudancas) ---- */
+let cfgPend = {}, cfgT = null;
+function salvarCfg(parcial) {
+  for (const [sec, it] of Object.entries(parcial)) { Object.assign(S.cfg[sec], it); cfgPend[sec] = Object.assign(cfgPend[sec] || {}, it); }
+  clearTimeout(cfgT);
+  cfgT = setTimeout(() => { const p = cfgPend; cfgPend = {}; post("/api/plataforma/config", {config: p}).catch(() => toast("Não consegui salvar a configuração.")); }, 300);
+}
+
+/* ======================= lista de aulas e evolução ======================= */
+function dadosDaAula(a) {
+  const pr = S.progresso[a.id] || {};
+  const dur = a.duracao || pr.duracao || 0;
+  const maior = pr.maior_ponto != null ? pr.maior_ponto : (pr.segundos_assistidos || 0);
+  return {pr, dur, maior, pct: dur ? Math.min(100, Math.round(maior / dur * 100)) : (pr.porcentagem || 0), feita: !!pr.concluido};
+}
+function itemAula(a) {
+  const d = dadosDaAula(a);
+  const capa = el("div", {class: "capa"}, el("img", {src: `https://i.ytimg.com/vi/${a.id}/mqdefault.jpg`, loading: "lazy", alt: "", onerror: (e) => { e.target.style.display = "none"; }}),
+    el("span", {class: "num"}, String(a.indice || "")), d.dur ? el("span", {class: "dur"}, fmt(d.dur)) : null, el("span", {class: "ok"}, "✓"));
+  return el("div", {class: "aula" + (S.atual === a.id ? " ativa" : "") + (d.feita ? " feita" : ""), "data-id": a.id, onclick: () => abrirAula(a.id)},
+    capa, el("div", {class: "tit", title: a.titulo}, a.titulo),
+    el("div", {class: "barra"}, el("div", {style: `width:${d.pct}%`})),
+    el("div", {class: "meta"}, el("span", {}, d.pct + "%"), el("span", {}, d.dur ? `${fmt(d.maior)} / ${fmt(d.dur)}` : "")));
+}
+function renderLista() {
+  const box = $("lista"); box.replaceChildren();
+  if (!S.aulas.length) { box.append(el("div", {class: "vazio-geral"}, "Cole acima o link de uma playlist do YouTube e clique em Carregar.")); return; }
+  for (const a of S.aulas) box.append(itemAula(a));
+  renderEvolucao();
+}
+function atualizarItem(id) {
+  const a = S.aulas.find((x) => x.id === id), antigo = document.querySelector(`.aula[data-id="${id}"]`);
+  if (a && antigo) antigo.replaceWith(itemAula(a));
+  renderEvolucao();
+}
+function renderEvolucao() {
+  let total = 0, visto = 0, feitas = 0;
+  for (const a of S.aulas) { const d = dadosDaAula(a); total += d.dur; visto += Math.min(d.maior, d.dur || d.maior); if (d.feita) feitas++; }
+  const pct = total ? Math.min(100, Math.round(visto / total * 100)) : 0;
+  $("evoFill").style.width = pct + "%";
+  $("evoTxt").textContent = S.aulas.length ? `${pct}% · ${feitas}/${S.aulas.length} aulas` : "";
+}
+function renderPlaylists() {
+  const sel = $("selPlaylist"); sel.replaceChildren();
+  const pls = Object.entries((S.dados && S.dados.playlists) || {});
+  if (!pls.length) sel.append(el("option", {value: ""}, "(nenhuma playlist)"));
+  for (const [url, pl] of pls) sel.append(el("option", {value: url}, pl.titulo || url));
+  if (S.playlist && S.dados.playlists[S.playlist]) sel.value = S.playlist;
+}
+function escolherPlaylist(url) {
+  S.playlist = url; localStorage.setItem("plat.playlist", url || "");
+  const pl = url && S.dados.playlists[url];
+  S.aulas = pl ? pl.aulas : []; S.progresso = S.dados.progresso_aulas || {};
+  renderLista();
+}
+async function recarregarDados() { S.dados = await api("/api/playlist/dados"); S.dados.playlists = S.dados.playlists || {}; }
+
+/* ======================= players ======================= */
+class SimPlayer {            // video simulado (testes e uso sem internet): relogio com velocidade ajustavel
+  constructor(host, dur, vel) {
+    this.dur = dur; this.vel = vel; this.t = 0; this.tocando = false; this.rate = 1; this.volume = 80; this.last = performance.now();
+    this.caixa = el("div", {class: "simvideo"}, el("b", {id: "simTempo"}, "0:00"), el("span", {}, "Player simulado"));
+    host.replaceChildren(this.caixa);
+  }
+  tick() { const n = performance.now(); if (this.tocando) this.t = Math.min(this.dur, this.t + (n - this.last) / 1000 * this.rate * this.vel); this.last = n;
+    if (this.t >= this.dur) this.tocando = false; const s = $("simTempo"); if (s) s.textContent = fmt(this.t); }
+  getTime() { this.tick(); return this.t; } getDuration() { return this.dur; }
+  seek(t) { this.tick(); this.t = clamp(t, 0, this.dur); } play() { this.tick(); this.tocando = true; } pause() { this.tick(); this.tocando = false; }
+  isPlaying() { this.tick(); return this.tocando; } setRate(r) { this.tick(); this.rate = r; } getVolume() { return this.volume; } setVolume(v) { this.volume = clamp(v, 0, 100); } destroy() {}
+}
+let ytPronta = null;
+function carregarYT() {
+  if (ytPronta) return ytPronta;
+  ytPronta = new Promise((ok) => {
+    if (window.YT && window.YT.Player) return ok(true);
+    window.onYouTubeIframeAPIReady = () => ok(true);
+    const s = el("script", {src: "https://www.youtube.com/iframe_api"}); s.onerror = () => ok(false); document.head.append(s);
+    setTimeout(() => ok(!!(window.YT && window.YT.Player)), 12000);
+  });
+  return ytPronta;
+}
+class YTPlayer {
+  constructor(host, id, aoPronto, aoErro) {
+    this.estado = -1; this.pronto = false; const alvo = el("div"); host.replaceChildren(alvo);
+    this.p = new YT.Player(alvo, {videoId: id, playerVars: {rel: 0, modestbranding: 1, playsinline: 1, controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3},
+      events: {onReady: () => { this.pronto = true; aoPronto(); }, onStateChange: (e) => { this.estado = e.data; },
+               onError: (e) => aoErro && aoErro(e.data)}});
+  }
+  getTime() { try { return this.p.getCurrentTime() || 0; } catch (_) { return 0; } } getDuration() { try { return this.p.getDuration() || 0; } catch (_) { return 0; } }
+  seek(t) { try { this.p.seekTo(t, true); } catch (_) {} } play() { try { this.p.playVideo(); } catch (_) {} } pause() { try { this.p.pauseVideo(); } catch (_) {} }
+  isPlaying() { return this.estado === 1 || this.estado === 3; } setRate(r) { try { this.p.setPlaybackRate(r); } catch (_) {} }
+  getVolume() { try { return this.p.getVolume(); } catch (_) { return 80; } } setVolume(v) { try { this.p.setVolume(clamp(v, 0, 100)); } catch (_) {} } destroy() { try { this.p.destroy(); } catch (_) {} }
+}
+async function criarPlayer(id, duracaoConhecida) {
+  if (S.player) { S.player.destroy(); S.player = null; }
+  const host = $("video");
+  if (SIM) { S.player = new SimPlayer(host, +(Q.get("simdur") || duracaoConhecida || 600), +(Q.get("simvel") || 1)); aposPlayerPronto(); return; }
+  host.replaceChildren(el("div", {class: "simvideo"}, el("span", {}, "Carregando o vídeo…")));
+  const ok = await carregarYT();
+  if (id !== S.atual) return;
+  if (!ok) { host.replaceChildren(el("div", {class: "simvideo"}, el("span", {}, "Não consegui carregar o player do YouTube (sem internet?)."))); return; }
+  S.player = new YTPlayer(host, id, aposPlayerPronto, (c) => toast(`O YouTube não permitiu reproduzir este vídeo aqui (erro ${c}).`));
+}
+function aposPlayerPronto() {
+  const p = S.player; if (!p) return;
+  p.setVolume(+$("vol").value);
+  if (S.retomar > 5) { p.seek(S.retomar); S.t = S.retomar; }
+  S.retomar = 0; atualizarTempo(true);
+}
+
+/* ======================= tempo, passos e progresso ======================= */
+function prepararPassos() {
+  let prev = -1;                                         // garante tempos estritamente crescentes (passos no mesmo segundo)
+  S.passos = (S.mapa ? S.mapa.passos : []).map((p) => { const t = Math.max(p.t, prev + 0.4); prev = t; return {...p, t}; });
+  S.indicePasso = new Map(S.passos.map((p, i) => [p.id, i]));
+  desenharTicks();
+}
+function idxPorTempo(t) { let r = -1; for (let i = 0; i < S.passos.length; i++) { if (S.passos[i].t <= t + 0.05) r = i; else break; } return r; }
+function duracaoAtual() { return (S.player && S.player.getDuration()) || (S.mapa && S.mapa.duracao) || S.dur || 0; }
+function desenharTicks() {
+  const box = $("ticks"); box.replaceChildren(); const d = duracaoAtual(); if (!d) return;
+  for (const p of S.passos) box.append(el("i", {style: `left:${p.t / d * 100}%`, title: p.titulo}));
+}
+function atualizarTempo(forcar) {
+  const p = S.player; if (!p) return;
+  const t = p.getTime(), dur = duracaoAtual(), tocando = p.isPlaying();
+  verificarQuestoes(t, tocando);
+  if (dur && Math.abs(dur - S.dur) > 1) { S.dur = dur; desenharTicks(); const a = S.aulas.find((x) => x.id === S.atual); if (a && !a.duracao) { a.duracao = dur; atualizarItem(a.id); } }
+  if (forcar || Math.abs(t - S.t) > 0.01) {
+    S.t = t;
+    if (document.activeElement !== $("seek")) $("seek").value = dur ? Math.round(t / dur * 1000) : 0;
+    $("tempoTxt").textContent = `${fmt(t)} / ${fmt(dur)}`;
+  }
+  if (tocando !== S.tocando) { S.tocando = tocando; $("tPlay").textContent = tocando ? "⏸" : "▶"; $("mBtnPlay").textContent = tocando ? "⏸" : "▶"; if (!tocando) reportar(true); }
+  $("mapaTempo").textContent = fmt(t);
+  const i = idxPorTempo(t);
+  if (i !== S.idx || forcar) { const antes = S.idx; S.idx = i; aoMudarPasso(antes); }
+  if (tocando && Date.now() - S.ultimoReporte > 5000) reportar(false);
+}
+function irParaTempo(t) { if (!S.player) return; t = clamp(t, 0, duracaoAtual() || t); S.player.seek(t); S.t = t; atualizarTempo(true); }
+function passo(delta) {                                   // delta > 0 avanca, < 0 volta (pode ser mais de um passo)
+  if (!S.passos.length) return;
+  const n = Math.abs(delta); let alvo;
+  if (delta > 0) alvo = Math.min(S.passos.length - 1, S.idx + n);
+  else {
+    const dentro = S.idx >= 0 && !!S.passos[S.idx] && S.t - S.passos[S.idx].t > 2.5;     // o 1o "voltar" reinicia o trecho em que voce esta
+    alvo = Math.max(0, S.idx - (dentro ? n - 1 : n));
+  }
+  S.camUser = false; irParaTempo(S.passos[alvo].t + 0.01);
+}
+function reportar(forcar) {
+  const id = S.atual, p = S.player; if (!id || !p) return;
+  const dur = duracaoAtual(); if (!dur) return;
+  const t = p.getTime(); if (!forcar && t < 1) return;
+  S.ultimoReporte = Date.now();
+  post("/api/progresso", {video_id: id, segundos: t, duracao: dur}).then((r) => {
+    S.dados.progresso_aulas = S.dados.progresso_aulas || {}; S.dados.progresso_aulas[id] = r.progresso; S.progresso = S.dados.progresso_aulas; atualizarItem(id);
+  }).catch(() => {});
+}
+function reportarAoSair() {
+  const id = S.atual, p = S.player; if (!id || !p) return; const dur = duracaoAtual(); if (!dur) return;
+  try { navigator.sendBeacon("/api/progresso", new Blob([JSON.stringify({video_id: id, segundos: p.getTime(), duracao: dur})], {type: "application/json"})); } catch (_) {}
+}
+
+/* ======================= abrir uma aula ======================= */
+async function abrirAula(id) {
+  if (S.atual && S.atual !== id) reportar(true);
+  S.questoes = {lista: [], resumo: {respondidas: 0, acertos: 0, respostas: {}}, aberta: false, vistas: new Set()}; S.tAnt = null; S.arq = null;
+  S.arqSel = S.arqSel || {video: "720p", audio: "192k"}; clearInterval(pollDown); clearInterval(pollIAaula); S.ia = null; const q0 = document.getElementById("qpop"); if (q0) q0.remove();
+  S.atual = id; S.idx = -1; S.t = 0; S.dur = 0; S.mapa = null; S.passos = []; S.camUser = false; S.visual = "mapa";
+  document.querySelectorAll(".aula").forEach((e) => e.classList.toggle("ativa", e.dataset.id === id));
+  const a = S.aulas.find((x) => x.id === id); if (!a) return;
+  history.replaceState(null, "", "#" + id);
+  const pr = S.progresso[id] || {}; const dur = a.duracao || pr.duracao || 0;
+  S.retomar = pr.segundos_assistidos && dur && pr.segundos_assistidos < dur * 0.95 ? pr.segundos_assistidos : 0;
+  $("tPlay").textContent = "▶"; $("mBtnPlay").textContent = "▶"; S.tocando = false;
+  renderInfoAula(a); carregarMapa(); criarPlayer(id, dur); carregarMaterial(); carregarQuestoes(); carregarArquivos(); carregarIA();
+}
+
+/* ======================= mapa mental ======================= */
+const NS = "http://www.w3.org/2000/svg";
+const CORES = ["#3b82f6", "#22c55e", "#f59e0b", "#ec4899", "#a855f7", "#14b8a6", "#ef4444", "#84cc16"];
+const svgEl = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v); return e; };
+S.elNos = new Map(); S.elLinks = new Map();
+
+async function carregarMapa(auto) {
+  const id = S.atual, a = S.aulas.find((x) => x.id === id);
+  let m; S.carregandoMapa = true;
+  try { m = await api(`/api/aula/${encodeURIComponent(id)}/mapa?fonte=${S.cfg.mapa.fonte}&titulo=${encodeURIComponent(a ? a.titulo : "")}`); }
+  catch (e) { toast("Mapa: " + e.message); return; }
+  finally { S.carregandoMapa = false; }
+  if (id !== S.atual) return;
+  S.mapa = m; S.imgs = m.imagens || [];
+  const ativa = S.imgs.find((i) => i.ativa);
+  if (!(auto && (S.visual === "mapa" || S.imgs.some((i) => i.id === S.visual)))) S.visual = ativa ? ativa.id : "mapa";   // recarga automatica preserva o que voce esta vendo
+  carregarQuestoes(); prepararPassos(); S.idx = idxPorTempo(S.t);          // o mapa pode ter encolhido (linhas apagadas): recalcula antes de desenhar
+  montarSeletorVisual(); renderCena(); renderInfoAula(a); atualizarTempo(true);
+}
+function montarSeletorVisual() {
+  const sel = $("selVisual"); sel.replaceChildren(el("option", {value: "mapa"}, "Mapa gerado"));
+  for (const i of S.imgs) sel.append(el("option", {value: i.id}, "Imagem: " + i.nome));
+  sel.value = S.visual; sel.style.display = S.imgs.length ? "" : "none";
+}
+function quebrar(txt, max = 22) {
+  const linhas = []; let cur = "";
+  for (const p of String(txt).split(/\s+/)) { if ((cur + " " + p).trim().length > max && cur) { linhas.push(cur); cur = p; } else cur = (cur + " " + p).trim(); }
+  if (cur) linhas.push(cur);
+  if (linhas.length > 3) { linhas.length = 3; linhas[2] = linhas[2].slice(0, max - 1) + "…"; }
+  return linhas;
+}
+function calcularLayout(raiz) {
+  const nos = [], porId = new Map();
+  (function visita(n, nivel, ramo, pai) {
+    const linhas = quebrar(n.titulo), w = clamp(Math.max(...linhas.map((l) => l.length)) * 7.2 + 26, 90, 210), h = linhas.length * 16 + 16;
+    const o = {n, nivel, ramo, pai, linhas, w, h, x: 0, y: 0, filhos: []}; nos.push(o); porId.set(n.id, o); if (pai) pai.filhos.push(o);
+    (n.filhos || []).forEach((f, i) => visita(f, nivel + 1, nivel === 0 ? i : ramo, o));
+  })(raiz, 0, 0, null);
+  const larg = []; nos.forEach((o) => { larg[o.nivel] = Math.max(larg[o.nivel] || 0, o.w); });
+  const xs = [0]; for (let i = 1; i < larg.length; i++) xs[i] = xs[i - 1] + larg[i - 1] + 56;
+  let cursor = 0;
+  (function pos(o) { o.x = xs[o.nivel];
+    if (!o.filhos.length) { o.y = cursor; cursor += o.h + 14; }
+    else { o.filhos.forEach(pos); const a = o.filhos[0], b = o.filhos[o.filhos.length - 1]; o.y = (a.y + a.h / 2 + b.y + b.h / 2) / 2 - o.h / 2; } })(nos[0]);
+  return {nos, porId};
+}
+function renderCena() {
+  const cena = $("cena"); cena.replaceChildren(); S.elNos.clear(); S.elLinks.clear(); S.layout = null;
+  const vazio = $("vazio"); vazio.style.display = "none";
+  if (S.visual !== "mapa") return renderImagemCena();
+  if (!S.mapa) return;
+  S.layout = calcularLayout(S.mapa.arvore);
+  const gl = svgEl("g"), gn = svgEl("g"); cena.append(gl, gn);
+  for (const o of S.layout.nos) {
+    if (o.pai) {
+      const x1 = o.pai.x + o.pai.w, y1 = o.pai.y + o.pai.h / 2, x2 = o.x, y2 = o.y + o.h / 2, xm = (x1 + x2) / 2;
+      const p = svgEl("path", {class: "lk", d: `M${x1} ${y1} C${xm} ${y1} ${xm} ${y2} ${x2} ${y2}`, style: `stroke:${CORES[o.ramo % CORES.length]}`});
+      gl.append(p); S.elLinks.set(o.n.id, p);
+    }
+    const g = svgEl("g", {class: "no", transform: `translate(${o.x},${o.y})`, style: `--c:${CORES[o.ramo % CORES.length]}`}), inn = svgEl("g", {class: "in"});
+    const t = svgEl("title"); t.textContent = o.n.descricao || o.n.titulo;
+    inn.append(t, svgEl("rect", {width: o.w, height: o.h, rx: 10}));
+    const tx = svgEl("text", {x: 12, y: 21});
+    o.linhas.forEach((l, i) => { const ts = svgEl("tspan", {x: 12, dy: i ? 16 : 0}); ts.textContent = l; tx.append(ts); });
+    inn.append(tx); g.append(inn);
+    g.addEventListener("click", () => { const i = S.indicePasso.get(o.n.id); if (i != null) { S.camUser = false; irParaTempo(S.passos[i].t + 0.01); } });
+    gn.append(g); S.elNos.set(o.n.id, g);
+  }
+  if (S.mapa.fonte.estrutura === "padrao") {
+    vazio.style.display = "flex";
+    const tx = S.mapa.fonte.texto;
+    vazio.textContent = tx && tx.existe ? "O mapa.txt desta aula ainda não tem itens. Escreva a primeira linha, por exemplo:   0:10 Acentuação"
+      : "Ainda não há mapa para esta aula. Use “Mapa em texto” abaixo do vídeo para escrevê-lo no Bloco de Notas, ou adicione o HTML/PDF da aula.";
+  }
+  aplicarVisibilidade(); setVista({x: 20, y: 20, k: 1}, false); seguirCamera(false);
+}
+function modoCompleto() { return S.cfg.mapa.modo === "completo"; }
+function aplicarVisibilidade() {
+  if (S.visual !== "mapa") return;
+  const comp = modoCompleto();
+  for (const [id, g] of S.elNos) {
+    const i = S.indicePasso.get(id); const vis = comp || (i != null && i <= S.idx);
+    g.classList.toggle("vis", vis); g.classList.toggle("passado", i != null && i < S.idx); g.classList.toggle("ativo", i === S.idx);
+    const lk = S.elLinks.get(id); if (lk) lk.classList.toggle("vis", vis);
+  }
+}
+function mostrarDetalhe() {
+  const d = $("detalhe"); d.replaceChildren();
+  if (!S.cfg.mapa.mostrar_detalhe || S.idx < 0 || !S.mapa) return;
+  const p = S.passos[S.idx]; if (!p) return;
+  const no = (function achar(n) { if (n.id === p.id) return n; for (const f of n.filhos || []) { const r = achar(f); if (r) return r; } return null; })(S.mapa.arvore);
+  if (!no) return;
+  d.append(...[el("b", {}, no.titulo), no.descricao ? el("div", {}, no.descricao) : null, no.pegadinha ? el("div", {class: "peg"}, "⚠ " + no.pegadinha) : null].filter(Boolean));
+}
+function aoMudarPasso(antes) {
+  $("passoTxt").textContent = S.passos.length ? `Passo ${Math.max(S.idx, 0) + 1}/${S.passos.length}` : "";
+  if (S.idx !== antes) S.camUser = false;                 // um novo passo reativa o acompanhamento da camera
+  if (S.visual === "mapa") aplicarVisibilidade(); else aplicarImagem();
+  mostrarDetalhe(); seguirCamera(true);
+}
+
+/* ---- camera ---- */
+function viewSize() { const r = $("svg").getBoundingClientRect(); return {W: r.width, H: r.height}; }
+function setVista(v, animar) {
+  S.vista = v; const c = $("cena");
+  c.classList.toggle("suave", !!animar && S.cfg.mapa.velocidade === "suave"); c.classList.toggle("rapida", !!animar && S.cfg.mapa.velocidade === "rapida");
+  c.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.k})`;
+}
+function seguirCamera(animar, forcar) {
+  if (!forcar && (!S.cfg.mapa.seguir || S.camUser)) return;
+  const {W, H} = viewSize(); if (!W || !H) return;
+  if (S.visual !== "mapa") return seguirImagem(animar, W, H);
+  if (!S.layout) return;
+  const comp = modoCompleto();
+  const vis = S.layout.nos.filter((o) => comp || (S.indicePasso.get(o.n.id) ?? 1e9) <= S.idx);
+  if (!vis.length) return;
+  const pAtivo = S.passos[S.idx], ativo = pAtivo ? S.layout.porId.get(pAtivo.id) : null;
+  const x0 = Math.min(...vis.map((o) => o.x)), x1 = Math.max(...vis.map((o) => o.x + o.w)), y0 = Math.min(...vis.map((o) => o.y)), y1 = Math.max(...vis.map((o) => o.y + o.h));
+  let k = Math.min(1.15, (W - 40) / (x1 - x0), (H - 40) / (y1 - y0)), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  if (k < 0.55 && ativo) { k = 0.8; cx = ativo.x + ativo.w / 2; cy = ativo.y + ativo.h / 2; }   // mapa grande: segue o no ativo
+  setVista({k, x: W / 2 - cx * k, y: H / 2 - cy * k}, animar);
+}
+function zoomEm(fator, cx, cy) {
+  const v = S.vista, k = clamp(v.k * fator, 0.12, 5), f = k / v.k;
+  setVista({k, x: cx - (cx - v.x) * f, y: cy - (cy - v.y) * f}, false); S.camUser = true;
+}
+function zoomCentro(fator) { const {W, H} = viewSize(); zoomEm(fator, W / 2, H / 2); }
+function zoomRoda(e) { const r = $("svg").getBoundingClientRect(); zoomEm(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }
+
+/* ---- imagem estatica animada por regioes ---- */
+const imgAtual = () => S.imgs.find((i) => i.id === S.visual) || null;
+function renderImagemCena() {
+  const img = imgAtual(), cena = $("cena"); cena.replaceChildren(); if (!img) return;
+  const d = S.imgDim[img.id];
+  if (!d) { const im = new Image(); im.onload = () => { S.imgDim[img.id] = {w: im.naturalWidth, h: im.naturalHeight}; if (imgAtual() === img) renderImagemCena(); }; im.src = img.url; return; }
+  cena.append(svgEl("image", {href: img.url, x: 0, y: 0, width: d.w, height: d.h}));
+  const gr = svgEl("g", {id: "imgRegioes"});
+  img.passos.forEach((r, i) => gr.append(svgEl("rect", {class: "reg", "data-i": i, x: r.x * d.w, y: r.y * d.h, width: r.w * d.w, height: r.h * d.h, rx: 6})));
+  cena.append(gr, svgEl("path", {id: "imgDim", "fill-rule": "evenodd", d: ""}), svgEl("rect", {id: "imgFoco", x: 0, y: 0, width: 0, height: 0, rx: 6}));
+  const vazio = $("vazio");
+  if (!img.passos.length) { vazio.style.display = "flex"; vazio.style.pointerEvents = "none"; vazio.textContent = "Esta imagem ainda não tem regiões. Abra ⚙ Configurações → Mapa mental → “Marcar regiões” (ou “Grade automática”)."; }
+  setVista({x: 0, y: 0, k: Math.min(viewSize().W / d.w, viewSize().H / d.h) * 0.95}, false);
+  aplicarImagem(); seguirCamera(false);
+}
+function regiaoPx(img, d, i) {
+  if (!img.passos.length) return null; const r = img.passos[clamp(i, 0, img.passos.length - 1)];
+  return {x: r.x * d.w, y: r.y * d.h, w: r.w * d.w, h: r.h * d.h};
+}
+function aplicarImagem() {
+  const img = imgAtual(), d = img && S.imgDim[img.id]; if (!d) return;
+  const comp = modoCompleto(), revelar = S.cfg.mapa.imagem_modo === "revelar", i = S.idx;
+  const dim = $("imgDim"), foco = $("imgFoco"); if (!dim || !foco) return;
+  const reg = i >= 0 && !comp ? regiaoPx(img, d, i) : null;
+  document.querySelectorAll("#imgRegioes .reg").forEach((r) => r.classList.toggle("cobre", revelar && !comp && +r.dataset.i > Math.min(i, img.passos.length - 1)));
+  if (reg && !revelar) { dim.setAttribute("d", `M0 0H${d.w}V${d.h}H0Z M${reg.x} ${reg.y}V${reg.y + reg.h}H${reg.x + reg.w}V${reg.y}Z`); dim.style.opacity = ""; }
+  else { dim.setAttribute("d", ""); dim.style.opacity = 0; }
+  if (reg) { for (const [k, v] of Object.entries({x: reg.x, y: reg.y, width: reg.w, height: reg.h})) foco.setAttribute(k, v); foco.style.opacity = 1; } else foco.style.opacity = 0;
+}
+function seguirImagem(animar, W, H) {
+  const img = imgAtual(), d = img && S.imgDim[img.id]; if (!d) return;
+  const reg = S.idx >= 0 && !modoCompleto() ? regiaoPx(img, d, S.idx) : null;
+  if (!reg) { const k = Math.min(W / d.w, H / d.h) * 0.95; return setVista({k, x: (W - d.w * k) / 2, y: (H - d.h * k) / 2}, animar); }
+    if (S.cfg.mapa.imagem_modo === "revelar") {                          // revelar: enquadra tudo que ja foi descoberto
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (let i = 0; i <= Math.min(S.idx, img.passos.length - 1); i++) { const q = regiaoPx(img, d, i); x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x + q.w); y1 = Math.max(y1, q.y + q.h); }
+    const kf = Math.min(W / d.w, H / d.h) * 0.95, kk = clamp(Math.min((W - 40) / (x1 - x0), (H - 40) / (y1 - y0)) * 0.85, kf, kf * 6), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    return setVista({k: kk, x: W / 2 - cx * kk, y: H / 2 - cy * kk}, animar);
+  }
+  const kFit = Math.min(W / d.w, H / d.h) * 0.95;                       // imagem inteira
+  const k = clamp(Math.min((W - 30) / reg.w, (H - 30) / reg.h) * 0.5, kFit, kFit * 6),   // regiao ocupa ~metade do painel, com contexto em volta
+        cx = reg.x + reg.w / 2, cy = reg.y + reg.h / 2;
+  setVista({k, x: W / 2 - cx * k, y: H / 2 - cy * k}, animar);
+}
+
+/* ---- painel sobre o video: 1/4, expandido, minimizado, mover e redimensionar ---- */
+function retanguloMapa() {
+  const c = S.cfg.mapa;
+  if (c.tamanho === "expandido") return {x: 0, y: 0, w: 1, h: 1};
+  const w = c.tam ? c.tam.w : 0.5, h = c.tam ? c.tam.h : 0.5;
+  return {x: clamp(c.pos ? c.pos.x : 1 - w - 0.015, 0, 1 - w), y: clamp(c.pos ? c.pos.y : 0.025, 0, 1 - h), w, h};
+}
+function aplicarGeometria() {
+  const m = $("mapa"), c = S.cfg.mapa, minim = c.tamanho === "minimizado" || c.modo === "oculto", janela = c.tamanho === "janela" && !minim;
+  m.classList.toggle("oculto", minim); m.classList.toggle("janela", janela); $("mapaMini").style.display = minim ? "block" : "none";
+  $("mBtnJanela").textContent = janela ? "▢" : "▣";
+  if (janela) { for (const k of ["left", "top", "width", "height", "borderRadius"]) m.style[k] = ""; $("mBtnModo").textContent = c.modo === "completo" ? "🌐" : "⏱"; seguirCamera(false); return; }
+  $("mBtnModo").textContent = c.modo === "completo" ? "🌐" : "⏱";
+  $("mBtnExpandir").textContent = c.tamanho === "expandido" ? "⤡" : "⤢";
+  if (minim) return;
+  const r = retanguloMapa();
+  Object.assign(m.style, {left: r.x * 100 + "%", top: r.y * 100 + "%", width: r.w * 100 + "%", height: r.h * 100 + "%", borderRadius: c.tamanho === "expandido" ? "0" : "10px"});
+  seguirCamera(false);
+}
+function arrastarGeometria(modo, e) {
+  if (S.cfg.mapa.tamanho === "expandido" || S.cfg.mapa.tamanho === "janela") return;
+  const palco = $("palco").getBoundingClientRect(), r0 = retanguloMapa(), sx = e.clientX, sy = e.clientY, MIN = 0.2;
+  const mover = (ev) => {
+    const dx = (ev.clientX - sx) / palco.width, dy = (ev.clientY - sy) / palco.height; let {x, y, w, h} = r0;
+    if (modo === "mover") { x = clamp(r0.x + dx, 0, 1 - r0.w); y = clamp(r0.y + dy, 0, 1 - r0.h); }
+    else if (modo === "gr") { w = clamp(r0.w + dx, MIN, 1 - r0.x); h = clamp(r0.h + dy, MIN, 1 - r0.y); }
+    else { const nx = clamp(r0.x + dx, 0, r0.x + r0.w - MIN); w = r0.w - (nx - r0.x); x = nx; h = clamp(r0.h + dy, MIN, 1 - r0.y); }
+    S.cfg.mapa.pos = {x, y}; S.cfg.mapa.tam = {w, h}; aplicarGeometria();
+  };
+  const fim = () => { window.removeEventListener("pointermove", mover); window.removeEventListener("pointerup", fim); salvarCfg({mapa: {pos: S.cfg.mapa.pos, tam: S.cfg.mapa.tam}}); };
+  window.addEventListener("pointermove", mover); window.addEventListener("pointerup", fim); e.preventDefault();
+}
+function definirTamanho(t) {
+  salvarCfg({mapa: {tamanho: t, ...(t === "quarto" ? {pos: null, tam: null} : {})}});
+  if (t === "quarto") { S.cfg.mapa.pos = null; S.cfg.mapa.tam = null; }
+  aplicarGeometria();
+}
+
+/* ======================= controles ======================= */
+function alternarPlay() { const p = S.player; if (!p) return; if (p.isPlaying()) p.pause(); else p.play(); setTimeout(() => atualizarTempo(true), 60); }
+function mudarVolume(delta) { const p = S.player; if (!p) return; const v = clamp(+$("vol").value + delta, 0, 100); $("vol").value = v; p.setVolume(v); }
+function aposMudarVisual() { if (S.visual === "mapa") aplicarVisibilidade(); else aplicarImagem(); mostrarDetalhe(); seguirCamera(true); }
+
+function ligarControles() {
+  /* painel do mapa */
+  $("mBtnAnt").onclick = () => passo(-1); $("mBtnProx").onclick = () => passo(1);
+  $("mBtnMenos").onclick = () => zoomCentro(1 / 1.2); $("mBtnMais").onclick = () => zoomCentro(1.2);
+  $("mBtnCentro").onclick = () => { S.camUser = false; seguirCamera(true, true); };
+  $("mBtnModo").onclick = () => { salvarCfg({mapa: {modo: S.cfg.mapa.modo === "completo" ? "tempo_real" : "completo"}}); aplicarGeometria(); aposMudarVisual(); };
+  $("mBtnQuarto").onclick = () => definirTamanho("quarto");
+  $("mBtnExpandir").onclick = () => { salvarCfg({mapa: {tamanho: S.cfg.mapa.tamanho === "expandido" ? "quarto" : "expandido"}}); aplicarGeometria(); };
+  $("mBtnPlay").onclick = alternarPlay;
+  $("mBtnJanela").onclick = () => {                                   // tela inteira do navegador (lembra de onde veio)
+    if (S.cfg.mapa.tamanho === "janela") salvarCfg({mapa: {tamanho: S.tamanhoAntes || "quarto"}});
+    else { S.tamanhoAntes = S.cfg.mapa.tamanho === "minimizado" ? "quarto" : S.cfg.mapa.tamanho; salvarCfg({mapa: {tamanho: "janela"}}); }
+    aplicarGeometria();
+  };
+  $("mBtnMin").onclick = () => { salvarCfg({mapa: {tamanho: "minimizado"}}); aplicarGeometria(); };
+  $("mapaMini").onclick = () => { salvarCfg({mapa: {tamanho: "quarto", ...(S.cfg.mapa.modo === "oculto" ? {modo: "tempo_real"} : {})}}); aplicarGeometria(); aposMudarVisual(); };
+  $("mapaTopo").addEventListener("pointerdown", (e) => { if (!e.target.closest("button,select")) arrastarGeometria("mover", e); });
+  document.querySelector(".grip.gl").addEventListener("pointerdown", (e) => arrastarGeometria("gl", e));
+  document.querySelector(".grip.gr").addEventListener("pointerdown", (e) => arrastarGeometria("gr", e));
+  $("selVisual").onchange = () => {
+    S.visual = $("selVisual").value; S.camUser = false; renderCena(); mostrarDetalhe();
+    post(`/api/aula/${encodeURIComponent(S.atual)}/mapa/imagens/${S.visual === "mapa" ? "nenhuma" : S.visual}/ativar`).catch(() => {});
+  };
+  /* arrastar (pan) o mapa: a captura so comeca ao mover, para o clique nos nos continuar funcionando */
+  const corpo = $("mapaCorpo"); let arr = null;
+  corpo.addEventListener("pointerdown", (e) => { if (e.button !== 0) return; arr = {x: e.clientX, y: e.clientY, vx: S.vista.x, vy: S.vista.y, mov: false, id: e.pointerId}; });
+  corpo.addEventListener("pointermove", (e) => {
+    if (!arr) return; const dx = e.clientX - arr.x, dy = e.clientY - arr.y;
+    if (!arr.mov && Math.abs(dx) + Math.abs(dy) > 4) { arr.mov = true; corpo.setPointerCapture(arr.id); corpo.classList.add("arrasta"); }
+    if (arr.mov) { S.camUser = true; setVista({...S.vista, x: arr.vx + dx, y: arr.vy + dy}, false); }
+  });
+  const soltar = () => { arr = null; corpo.classList.remove("arrasta"); }; corpo.addEventListener("pointerup", soltar); corpo.addEventListener("pointercancel", soltar);
+
+  /* barra de reproducao */
+  $("tPlay").onclick = alternarPlay; $("tVolta").onclick = () => irParaTempo(S.t - 10); $("tFrente").onclick = () => irParaTempo(S.t + 10);
+  $("tAnt").onclick = () => passo(-1); $("tProx").onclick = () => passo(1);
+  $("seek").oninput = () => irParaTempo($("seek").value / 1000 * duracaoAtual());
+  $("selVel").onchange = () => S.player && S.player.setRate(+$("selVel").value);
+  $("vol").oninput = () => S.player && S.player.setVolume(+$("vol").value);
+  $("tTela").onclick = () => { const p = $("palco"); if (document.fullscreenElement) document.exitFullscreen(); else p.requestFullscreen && p.requestFullscreen(); };
+  new ResizeObserver(() => { clearTimeout(ligarControles.rz); ligarControles.rz = setTimeout(() => seguirCamera(false), 80); }).observe($("palco"));
+
+  /* roda do mouse (configuravel): zoom no mapa | passos | volume | nada */
+  let acum = 0, ultimo = 0;
+  window.addEventListener("wheel", (e) => {
+    if (e.target.closest && e.target.closest("#modais,#sidebar")) return;
+    const mapaVisivel = !$("mapa").classList.contains("oculto"), sobreMapa = mapaVisivel && !!e.target.closest("#mapa");
+    if (e.ctrlKey) { if (sobreMapa) { e.preventDefault(); zoomRoda(e); } return; }          // Ctrl + roda: sempre zoom no mapa
+    if (!sobreMapa && !e.target.closest("#palco")) return;                                   // fora do video a pagina rola normalmente
+    const c = S.cfg.controles, acao = sobreMapa ? c.roda_sobre_mapa : c.roda_fora_mapa;
+    if (acao === "zoom" && sobreMapa) { e.preventDefault(); zoomRoda(e); }
+    else if (acao === "passos") {
+      e.preventDefault(); acum += e.deltaY; const agora = performance.now();
+      if (Math.abs(acum) >= 60 && agora - ultimo > 180) { passo(Math.sign(acum) * c.passos_por_giro); acum = 0; ultimo = agora; }
+    } else if (acao === "volume") { e.preventDefault(); mudarVolume(e.deltaY < 0 ? 5 : -5); }
+  }, {passive: false});
+
+  /* botoes laterais do mouse (voltar / avancar): sao os botoes 3 e 4 */
+  for (const tipo of ["mousedown", "mouseup", "auxclick", "pointerdown", "pointerup"]) {
+    window.addEventListener(tipo, (e) => {
+      if ((e.button !== 3 && e.button !== 4) || !S.cfg.controles.botao_lateral) return;
+      e.preventDefault(); e.stopPropagation();                                              // impede o navegador de voltar a pagina
+      if (tipo === "mouseup" && !document.getElementById("qpop")) passo(((e.button === 4) !== S.cfg.controles.botao_lateral_inverter) ? 1 : -1);
+    }, true);
+  }
+  history.pushState({sentinela: 1}, "");
+  window.addEventListener("popstate", () => { if (S.cfg.controles.botao_lateral) history.pushState({sentinela: 1}, ""); });
+
+  /* teclado */
+  window.addEventListener("keydown", (e) => {
+    if (document.getElementById("qpop")) return;                       // com uma questao aberta, as teclas nao mexem no video
+    if (e.key === "Escape" && S.cfg.mapa.tamanho === "janela" && !document.querySelector("#modais .fundo")) { $("mBtnJanela").click(); return; }
+    if (!S.cfg.controles.teclas || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.target.closest && e.target.closest("input,select,textarea,#modais")) return;
+    if (e.key === "ArrowRight") { e.preventDefault(); passo(1); } else if (e.key === "ArrowLeft") { e.preventDefault(); passo(-1); }
+    else if (e.key === " " && !e.target.closest("button")) { e.preventDefault(); alternarPlay(); }
+    else if (e.key.toLowerCase() === "m") { salvarCfg({mapa: {tamanho: S.cfg.mapa.tamanho === "expandido" ? "quarto" : "expandido"}}); aplicarGeometria(); }
+  });
+
+  /* barra superior */
+  $("btnSidebar").onclick = () => { const f = !document.body.classList.contains("sb-fechada"); document.body.classList.toggle("sb-fechada", f); salvarCfg({sidebar: {recolhida: f}}); };
+  $("selPlaylist").onchange = () => escolherPlaylist($("selPlaylist").value);
+  $("btnConfig").onclick = () => abrirConfig();
+  $("btnCarregar").onclick = async () => {
+    const url = $("inpPlaylist").value.trim(); if (!url) return;
+    $("btnCarregar").disabled = true; toast("Carregando a lista… (pode levar alguns segundos)", 20000);
+    try { await post("/api/playlist/carregar", {url}); await recarregarDados(); renderPlaylists(); escolherPlaylist(url); $("selPlaylist").value = url; $("inpPlaylist").value = ""; toast("Playlist carregada."); }
+    catch (e) { toast("Não consegui carregar: " + e.message, 6000); } finally { $("btnCarregar").disabled = false; }
+  };
+}
+
+/* ======================= informacoes da aula e material ======================= */
+async function carregarMaterial() {
+  const id = S.atual, a = S.aulas.find((x) => x.id === id); if (!a) return;
+  try { const m = await api(`/api/aula/${encodeURIComponent(id)}/material?titulo=${encodeURIComponent(a.titulo)}`); if (id !== S.atual) return; S.material = m; } catch (_) { S.material = null; }
+  renderInfoAula(a);
+}
+const ROT_ESTR = {texto: "escrita por você (mapa.txt)", transcricao: "montada sozinha da transcrição (palavras-chave, sem IA)", ia: "feita pela IA", tec: "feita a partir do texto da aula", padrao: "sem material ainda"};
+function descreverFonte(f) {
+  if (!f) return "";
+  const t = {texto: "tempos escritos por você", transcricao: `tempos alinhados à transcrição${f.confianca != null ? " (" + Math.round(f.confianca * 100) + "% de certeza)" : ""}`, ia: "tempos da IA",
+             proporcional: "tempos estimados pelo tamanho do texto (transcreva a aula para ficar exato)", nenhum: ""}[f.tempos] || "";
+  return `Estrutura ${ROT_ESTR[f.estrutura] || ""}${t ? " · " + t : ""}`;
+}
+function renderInfoAula(a) {
+  const box = $("infoAula"); box.replaceChildren(); if (!a) return;
+  const m = S.material, f = S.mapa && S.mapa.fonte, id = a.id;
+  box.append(el("h2", {}, a.titulo));
+  const chips = el("div", {class: "cartao"},
+    el("span", {class: "chip " + (m && m.transcricao ? "ok" : "")}, m && m.transcricao ? `Transcrição ✓ (${m.transcricao.modelo || ""})` : "Sem transcrição"),
+    el("span", {class: "chip " + (m && m.vinculado ? "ok" : ""), title: m && m.vinculado ? m.vinculado.titulo : ""}, m && m.vinculado ? "Texto da aula ✓" : "Sem texto da aula"),
+    el("span", {class: "mudo", style: "font-size:12px"}, descreverFonte(f)));
+  box.append(chips, cartaoMapaTexto(a));
+  // material: enviar arquivo ou ligar a um texto ja importado
+  const arq = el("input", {type: "file", accept: ".html,.htm,.txt,.pdf,.png,.jpg,.jpeg,.webp", hidden: true});
+  arq.onchange = async () => {
+    if (!arq.files[0]) return; const f0 = arq.files[0]; toast("Importando o material…", 15000);
+    try { const r = await post(`/api/aula/${encodeURIComponent(id)}/material/arquivo`, {nome: f0.name, dataurl: await lerArquivo(f0)}); toast(`Material importado (${r.caracteres || 0} caracteres).`); await carregarMaterial(); await carregarMapa(); }
+    catch (e) { toast("Material: " + e.message, 7000); }
+  };
+  const sel = el("select", {title: "Ligar a um texto já importado"}, el("option", {value: ""}, "Ligar a um texto já importado…"),
+    ...((m && m.disponiveis) || []).map((t) => el("option", {value: t.id}, t.titulo || ("Texto " + t.id))));
+  sel.onchange = async () => { if (!sel.value) return; try { await post(`/api/aula/${encodeURIComponent(id)}/material`, {tec_id: +sel.value}); await carregarMaterial(); await carregarMapa(); } catch (e) { toast(e.message); } };
+  const mat = el("div", {class: "cartao"}, el("b", {}, "Material de texto"), el("button", {onclick: () => arq.click()}, "Adicionar HTML / PDF / imagem"), arq, sel);
+  box.append(mat);
+  // preparar: transcrever + analisar
+  const selMod = el("select", {title: "Modelo do Whisper para esta aula"}, el("option", {value: ""}, "Modelo padrão"));
+  const st = el("span", {class: "mudo", style: "font-size:12px"}, "");
+  const btn = el("button", {class: "p"}, m && m.transcricao ? "Refazer a transcrição" : "Transcrever e montar o mapa");
+  const irBaixar = el("button", {class: "p", style: "display:none", onclick: () => abrirConfig("whisper")}, "⬇ Escolher e baixar um modelo");
+  api("/api/whisper/modelos").then((w) => {
+    const inst = w.modelos.filter((y) => y.instalado);
+    for (const x of inst) selMod.append(el("option", {value: x.id}, `Whisper ${x.nome}`));
+    if (!inst.length) { irBaixar.style.display = ""; irBaixar.className = ""; irBaixar.textContent = "Escolher o tamanho do modelo"; selMod.style.display = "none";
+      st.textContent = "Nenhum modelo baixado ainda: ao transcrever, o Whisper Médio (≈ 480 MB) é baixado sozinho. Para outro tamanho, escolha em ⚙ → Transcrição."; }
+    else { const em = inst.find((y) => y.ativo) || inst[0]; st.textContent = `Modelo em uso: ${em.nome}. ` + (inst.some((y) => y.id === "base") && inst.length === 1 ? "O Leve é rápido mas erra mais; o Médio dá mapas melhores (⚙ → Transcrição)." : ""); }
+  }).catch(() => {});
+  btn.onclick = async () => {
+    btn.disabled = true;
+    try {
+      const banca = (S.dados.configuracoes && S.dados.configuracoes.banca_preferida) || "CEBRASPE (Certo/Errado)";
+      await post(`/api/aula/${encodeURIComponent(id)}/preparar`, {titulo: a.titulo, banca, modelo: selMod.value || null, retranscrever: !!(m && m.transcricao)});
+      const t = setInterval(async () => {
+        try { const s = await api(`/api/aula/${encodeURIComponent(id)}/status`); const j = s.job || {};
+          st.textContent = j.erro ? "Erro: " + j.erro : ((j.concluido && j.log && j.log.length ? j.log[j.log.length - 1] : "") || (j.etapa || ""));
+          if (j.concluido) { clearInterval(t); btn.disabled = false; if (!j.erro) { await carregarMaterial(); await carregarMapa(); toast("Aula transcrita: o mapa foi montado a partir da fala do professor.", 6000); } }
+        } catch (_) { clearInterval(t); btn.disabled = false; }
+      }, 1500);
+    } catch (e) { toast(e.message, 6000); btn.disabled = false; }
+  };
+  box.append(el("div", {class: "cartao"}, el("b", {}, "Transcrição"), irBaixar, selMod, btn, st));
+  box.append(cartaoQuestoes(), cartaoProfessorIA(a), cartaoFerramentas(a));
+}
+
+/* ======================= mapa em texto (Bloco de Notas) ======================= */
+function cartaoMapaTexto(a) {
+  const t = S.mapa && S.mapa.fonte.texto, id = encodeURIComponent(a.id);
+  const abrir = async (alvo) => {
+    try { const r = await post(`/api/aula/${id}/mapa-texto/abrir`, {alvo, titulo: a.titulo});
+      toast(r.aberto ? (alvo === "pasta" ? "Pasta aberta." : "Aberto no Bloco de Notas. Salve (Ctrl+S) e o mapa atualiza sozinho.") : "Arquivo: " + r.arquivo, r.aberto ? 5000 : 12000);
+      setTimeout(() => carregarMapa(true), 800);
+    } catch (e) { toast(e.message, 6000); }
+  };
+  const c = el("div", {class: "cartao", style: "flex-direction:column;align-items:stretch"});
+  const linha1 = el("div", {style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center"}, el("b", {}, "Mapa em texto"),
+    el("span", {class: "chip " + (t && t.existe ? "ok" : "")}, t && t.existe ? `mapa.txt ✓ ${t.nos} itens` : "sem arquivo ainda"),
+    t && t.existe && t.sem_tempos ? el("span", {class: "chip"}, "sem tempos: estimados") : null,
+    el("button", {class: "p", onclick: () => abrir("arquivo")}, "📝 Abrir no Bloco de Notas"), el("button", {onclick: () => abrir("pasta")}, "📂 Pasta"),
+    el("button", {onclick: abrirEditorTexto}, "✏ Editar aqui"), el("button", {onclick: () => carregarMapa(true)}, "↻"));
+  c.append(linha1, el("div", {class: "mudo", style: "font-size:12px"}, "Escreva linhas como  “0:10 Acentuação > filho Oxitona 1:20”. Ao salvar o arquivo, o mapa atualiza sozinho em ~2 segundos."));
+  if (t && t.avisos && t.avisos.length) c.append(el("details", {class: "av"}, el("summary", {}, `⚠ ${t.avisos.length} aviso(s) no mapa.txt`),
+    ...t.avisos.map((v) => el("div", {class: "aviso-lin"}, (v.linha ? `Linha ${v.linha}: ` : "") + v.msg))));
+  return c;
+}
+const EXEMPLO_TXT = "0:10 Acentuação > filho Oxitona 1:20\nAcentuação > filho Paroxitona 2:00\nAcentuação > filho Proparoxitona 2:30\nOxitona > filho Divisão silábica 4:00\n";
+async function abrirEditorTexto() {
+  const id = S.atual, a = S.aulas.find((x) => x.id === id); if (!a) return;
+  let est; try { est = await api(`/api/aula/${encodeURIComponent(id)}/mapa-texto?titulo=${encodeURIComponent(a.titulo)}`); } catch (e) { return toast(e.message); }
+  const area = el("textarea", {id: "txtArea", spellcheck: "false"}); area.value = est.existe ? est.texto : est.modelo;
+  const resumo = el("div", {class: "mudo"}), avisos = el("div", {}); let tv = null;
+  const validar = () => { clearTimeout(tv); tv = setTimeout(async () => { try {
+    const r = await post(`/api/aula/${encodeURIComponent(id)}/mapa-texto/validar`, {texto: area.value, titulo: a.titulo});
+    resumo.textContent = `${r.nos} itens${r.tem_tempo ? "" : " · sem tempos (a plataforma estima)"} · ${r.avisos.length} aviso(s)`;
+    avisos.replaceChildren(...r.avisos.slice(0, 12).map((v) => el("div", {class: "aviso-lin"}, (v.linha ? `Linha ${v.linha}: ` : "") + v.msg))); } catch (_) {} }, 350); };
+  area.oninput = validar; validar();
+  const salvar = async (fechar) => { try { await post(`/api/aula/${encodeURIComponent(id)}/mapa-texto`, {texto: area.value, titulo: a.titulo}); toast("Mapa salvo."); await carregarMapa(true); if (fechar) fecharModal(); } catch (e) { toast(e.message, 6000); } };
+  const fundo = el("div", {class: "fundo", onclick: (e) => { if (e.target === fundo) fecharModal(); }}, el("div", {class: "modal"},
+    el("header", {}, el("h3", {}, "Mapa em texto: " + a.titulo), el("button", {class: "ico", onclick: fecharModal}, "✕")),
+    el("div", {class: "corpo"}, el("div", {class: "mudo", style: "font-size:12.5px"}, "Uma linha por ligação:  [tempo] PAI > filho FILHO [tempo]   ·   ou use recuos.   Depois de | vai a explicação, depois de ! a pegadinha.   Linhas com # são ignoradas."),
+      area, resumo, avisos,
+      el("div", {class: "lin"}, el("button", {class: "p", onclick: () => salvar(false)}, "Salvar"), el("button", {onclick: () => salvar(true)}, "Salvar e fechar"),
+        el("button", {onclick: () => { area.value = area.value.replace(/\s*$/, "\n") + EXEMPLO_TXT; validar(); }}, "Inserir exemplo"),
+        el("span", {class: "mudo", style: "font-size:12px"}, est.pasta ? "Arquivo: mapas_texto/" + est.arquivo : "O arquivo será criado em mapas_texto/ ao salvar.")))));
+  $("modais").replaceChildren(fundo); area.focus();
+}
+async function verificarVersaoMapa() {          // detecta o mapa.txt salvo no Bloco de Notas e recarrega o mapa
+  const id = S.atual; if (!id || !S.mapa || S.carregandoMapa) return;
+  try { const v = (await api(`/api/aula/${encodeURIComponent(id)}/mapa/versao`)).versao;
+    if (id === S.atual && v !== S.mapa.fonte.versao) { await carregarMapa(true); renderInfoAula(S.aulas.find((x) => x.id === id)); toast("Mapa atualizado a partir do arquivo."); } } catch (_) {}
+}
+
+/* ======================= configuracoes ======================= */
+let abaConfig = "mapa", pollWhisper = null;
+const lin = (rot, ctrl, dica) => el("div", {class: "lin"}, el("label", {}, rot), ctrl, dica ? el("small", {}, dica) : null);
+function selCfg(sec, chave, ops, depois) { const s = el("select", {}); ops.forEach(([v, t]) => s.append(el("option", {value: v}, t))); s.value = S.cfg[sec][chave]; s.onchange = () => { salvarCfg({[sec]: {[chave]: s.value}}); depois && depois(); }; return s; }
+function chkCfg(sec, chave, depois) { const c = el("input", {type: "checkbox"}); c.checked = !!S.cfg[sec][chave]; c.onchange = () => { salvarCfg({[sec]: {[chave]: c.checked}}); depois && depois(); }; return c; }
+function fecharModal() {
+  clearInterval(pollWhisper); $("modais").replaceChildren();
+  const a = S.aulas.find((x) => x.id === S.atual); if (a) renderInfoAula(a);        // atualiza a lista de modelos instalados
+}
+function abrirConfig(aba) {
+  if (aba) abaConfig = aba; clearInterval(pollWhisper);
+  const abas = [["mapa", "Mapa mental"], ["controles", "Controles"], ["questoes", "Questões"], ["whisper", "Transcrição (Whisper)"], ["ia", "IA local"]];
+  const corpo = el("div", {class: "corpo", id: "cfgCorpo"});
+  const fundo = el("div", {class: "fundo", onclick: (e) => { if (e.target === fundo) fecharModal(); }},
+    el("div", {class: "modal"}, el("header", {}, el("h3", {}, "Configurações"), el("button", {class: "ico", onclick: fecharModal}, "✕")),
+      el("div", {class: "abas"}, ...abas.map(([k, t]) => el("button", {class: abaConfig === k ? "on" : "", onclick: () => abrirConfig(k)}, t))), corpo));
+  $("modais").replaceChildren(fundo);
+  ({mapa: cfgMapa, controles: cfgControles, questoes: cfgQuestoes, whisper: cfgWhisper, ia: cfgIA})[abaConfig](corpo);
+}
+function cfgMapa(c) {
+  const refaz = () => { aplicarGeometria(); aposMudarVisual(); };
+  c.append(el("div", {class: "sec"}, el("h4", {}, "Exibição"),
+    lin("Fonte do mapa", selCfg("mapa", "fonte", [["auto", "Automática (arquivo de texto > IA > texto da aula > transcrição)"], ["texto", "Arquivo de texto (Bloco de Notas)"], ["tec", "Texto da aula (HTML/PDF)"], ["transcricao", "Automático da transcrição (sem IA)"], ["ia", "IA (se já gerado)"]], () => carregarMapa()), "Automática usa o mapa da IA quando existir; senão monta a partir do texto da aula."),
+    lin("Como aparece", selCfg("mapa", "modo", [["tempo_real", "Acompanhando o vídeo (animado)"], ["completo", "Tudo de uma vez"]], refaz)),
+    lin("Tamanho", selCfg("mapa", "tamanho", [["quarto", "Fixo, 1/4 do vídeo"], ["expandido", "Expandido sobre o vídeo"], ["janela", "Tela inteira do navegador (▣)"], ["minimizado", "Minimizado"]], aplicarGeometria),
+      "Dá para arrastar o painel pelo título e redimensionar pelos cantos de baixo, direto no vídeo."),
+    lin("Posição e tamanho", el("button", {onclick: () => { definirTamanho("quarto"); abrirConfig(); }}, "Restaurar padrão (1/4)")),
+    lin("A câmera acompanha o passo", chkCfg("mapa", "seguir"), "Ao arrastar ou dar zoom, ela espera o próximo passo para voltar a acompanhar."),
+    lin("Velocidade da câmera", selCfg("mapa", "velocidade", [["suave", "Suave"], ["rapida", "Rápida"]])),
+    lin("Mostrar o cartão de detalhes", chkCfg("mapa", "mostrar_detalhe", mostrarDetalhe))));
+  const sec = el("div", {class: "sec"}, el("h4", {}, "Imagens do mapa (desta aula)"));
+  c.append(sec);
+  if (!S.atual) { sec.append(el("div", {class: "mudo"}, "Abra uma aula para adicionar imagens.")); return; }
+  sec.append(el("div", {class: "mudo"}, "Adicione um mapa mental feito no Gemini ou em outro lugar. Depois marque, na imagem, a região de cada passo: a plataforma anima a imagem parada conforme o vídeo avança (ou conforme você usa avançar/voltar)."),
+    lin("Animação da imagem", selCfg("mapa", "imagem_modo", [["focar", "Focar: destaca a região do passo"], ["revelar", "Revelar: vai descobrindo a imagem"]], aplicarImagem)));
+  const lista = el("div", {class: "corpo", style: "padding:0"}); sec.append(lista);
+  const desenhar = () => {
+    lista.replaceChildren();
+    if (!S.imgs.length) lista.append(el("div", {class: "mudo"}, "Nenhuma imagem ainda."));
+    for (const i of S.imgs) lista.append(el("div", {class: "imgitem" + (S.visual === i.id ? " ativa" : "")}, el("img", {src: i.url, alt: ""}),
+      el("div", {style: "flex:1;min-width:140px"}, el("b", {}, i.nome), el("div", {class: "mudo", style: "font-size:12px"}, `${i.passos.length} região(ões) marcada(s) de ${S.passos.length} passos`)),
+      el("button", {onclick: () => usarImagem(i.id)}, "Usar"), el("button", {onclick: () => abrirEditor(i.id)}, "Marcar regiões"),
+      el("button", {onclick: () => gradeAutomatica(i.id)}, "Grade automática"), el("button", {onclick: () => detectarIA(i.id)}, "Detectar com IA"),
+      el("button", {onclick: () => excluirImagem(i.id)}, "Excluir")));
+  };
+  S.redesenharImgs = desenhar; desenhar();
+  const f = el("input", {type: "file", accept: "image/png,image/jpeg,image/webp,image/gif", multiple: true, hidden: true});
+  f.onchange = async () => { for (const arq of f.files) { try { const r = await post(`/api/aula/${encodeURIComponent(S.atual)}/mapa/imagens`, {nome: arq.name, dataurl: await lerArquivo(arq)}); S.imgs = r.imagens; } catch (e) { toast(e.message, 6000); } }
+    f.value = ""; atualizarImgs(); };
+  sec.append(el("div", {class: "lin"}, el("button", {class: "p", onclick: () => f.click()}, "Adicionar imagem"), f));
+}
+function atualizarImgs(manterVisual = true) {
+  if (!S.imgs.some((i) => i.id === S.visual) && S.visual !== "mapa") S.visual = "mapa";
+  montarSeletorVisual(); if (S.redesenharImgs) S.redesenharImgs(); if (S.visual !== "mapa") renderCena();
+}
+async function usarImagem(id) {
+  try { const r = await post(`/api/aula/${encodeURIComponent(S.atual)}/mapa/imagens/${id}/ativar`); S.imgs = r.imagens; S.visual = id; S.camUser = false; montarSeletorVisual(); S.redesenharImgs && S.redesenharImgs(); renderCena(); mostrarDetalhe(); } catch (e) { toast(e.message); }
+}
+async function salvarRegioes(id, passos) {
+  const r = await post(`/api/aula/${encodeURIComponent(S.atual)}/mapa/imagens/${id}/passos`, {passos}); S.imgs = r.imagens; atualizarImgs();
+}
+async function gradeAutomatica(id) {
+  const n = S.passos.length; if (!n) return toast("Esta aula ainda não tem passos.");
+  const img = S.imgs.find((i) => i.id === id); const d = await dimensoes(img);
+  const cols = Math.max(1, Math.ceil(Math.sqrt(n * d.w / d.h))), rows = Math.ceil(n / cols), passos = [];
+  for (let i = 0; i < n; i++) passos.push({x: (i % cols) / cols, y: Math.floor(i / cols) / rows, w: 1 / cols, h: 1 / rows});
+  try { await salvarRegioes(id, passos); toast(`Grade ${cols}×${rows} criada. Ajuste em “Marcar regiões” se quiser.`); } catch (e) { toast(e.message); }
+}
+async function detectarIA(id) {
+  toast("A IA está procurando cada passo na imagem…", 30000);
+  try { const r = await post(`/api/aula/${encodeURIComponent(S.atual)}/mapa/imagens/${id}/detectar`, {titulos: S.passos.map((p) => p.titulo)}); S.imgs = r.imagens; atualizarImgs(); toast("Regiões detectadas. Confira em “Marcar regiões”."); }
+  catch (e) { toast(e.message, 8000); }
+}
+async function excluirImagem(id) {
+  if (!confirm("Excluir esta imagem?")) return;
+  try { const r = await post(`/api/aula/${encodeURIComponent(S.atual)}/mapa/imagens/${id}/excluir`); S.imgs = r.imagens; atualizarImgs(); } catch (e) { toast(e.message); }
+}
+function dimensoes(img) {
+  return new Promise((ok) => { if (S.imgDim[img.id]) return ok(S.imgDim[img.id]); const im = new Image(); im.onload = () => { S.imgDim[img.id] = {w: im.naturalWidth, h: im.naturalHeight}; ok(S.imgDim[img.id]); }; im.src = img.url; });
+}
+function cfgControles(c) {
+  c.append(el("div", {class: "sec"}, el("h4", {}, "Botões laterais do mouse"),
+    lin("Usar os botões voltar/avançar do mouse", chkCfg("controles", "botao_lateral"), "Nos mouses que têm esses botões: voltar = passo anterior, avançar = próximo passo. A página do navegador não volta."),
+    lin("Inverter (voltar avança, avançar volta)", chkCfg("controles", "botao_lateral_inverter"))),
+  el("div", {class: "sec"}, el("h4", {}, "Roda do mouse (scroll)"),
+    lin("Sobre o mapa", selCfg("controles", "roda_sobre_mapa", [["zoom", "Zoom no mapa"], ["passos", "Avançar/voltar passos"], ["nenhum", "Nada"]])),
+    lin("Sobre o vídeo (fora do mapa)", selCfg("controles", "roda_fora_mapa", [["nenhum", "Nada (a página rola)"], ["passos", "Avançar/voltar passos"], ["volume", "Volume"]])),
+    lin("Passos por giro da roda", selCfg("controles", "passos_por_giro", [["1", "1"], ["2", "2"], ["3", "3"]]), "Ctrl + roda sobre o mapa sempre dá zoom."),
+    ),
+  el("div", {class: "sec"}, el("h4", {}, "Teclado"), lin("Setas ← → mudam o passo; Espaço pausa; M expande o mapa", chkCfg("controles", "teclas"))));
+  // passos_por_giro vem como texto do <select>: guarda como numero
+  const sg = c.querySelectorAll("select")[2]; sg.onchange = () => salvarCfg({controles: {passos_por_giro: +sg.value}});
+}
+const fmtB = (b) => b >= 1e9 ? (b / 1e9).toFixed(2).replace(".", ",") + " GB" : Math.round(b / 1e6) + " MB";
+const fmtEta = (s) => s < 90 ? Math.max(1, Math.round(s)) + " s" : Math.round(s / 60) + " min";
+function cartaoModelo(m, refazer) {
+  const exato = m.total_exato, tam = (exato ? "" : "≈ ") + fmtB(m.baixando ? m.total : m.mb * 1e6);
+  const c = el("div", {class: "cartaoW" + (m.recomendado ? " rec" : "")});
+  c.append(el("div", {style: "display:flex;gap:6px;align-items:center;flex-wrap:wrap"}, el("b", {style: "font-size:17px"}, m.nome), el("span", {class: "mudo", style: "font-size:12px"}, m.id),
+    m.recomendado ? el("span", {class: "chip", style: "color:var(--azul2);border-color:var(--azul)"}, "recomendado") : null),
+    el("div", {class: "tam"}, tam), el("div", {class: "mudo", style: "font-size:12.5px"}, m.nota));
+  if (m.baixando) {
+    if (m.fase === "baixando") {
+      const vel = m.velocidade, falta = m.total - m.bytes;
+      c.append(el("div", {class: "pbar"}, el("div", {style: `width:${m.progresso || 0}%`})),
+        el("div", {style: "font-size:12.5px"}, `${m.progresso || 0}% · ${fmtB(m.bytes)} de ${fmtB(m.total)}` + (vel > 0 ? ` · ${fmtB(vel)}/s · faltam ~${fmtEta(falta / vel)}` : " · calculando velocidade…")));
+    } else {
+      c.append(el("div", {class: "pbar indet"}, el("div")), el("div", {style: "font-size:12.5px"}, m.fase === "componente" ? "Instalando o componente de transcrição (faster-whisper)… só na primeira vez." : "Preparando o download…"));
+    }
+    return c;
+  }
+  if (m.erro) c.append(el("div", {class: "errobox"}, m.erro));
+  if (m.instalado) {
+    const peso = fmtB(m.ocupa || m.mb * 1e6);
+    c.append(el("div", {style: "display:flex;gap:6px;align-items:center;flex-wrap:wrap"}, el("span", {class: "chip ok"}, `✓ Baixado · ocupa ${peso}`),
+        m.ativo ? el("span", {class: "chip ok"}, "Em uso") : el("button", {onclick: async () => { await post("/api/whisper/ativar", {modelo: m.id}); S.cfg.whisper.ativo = m.id; refazer(); }}, "Usar este")),
+      el("div", {}, el("button", {title: "Apaga o modelo do disco para liberar espaço", onclick: async () => {
+        if (confirm(`Excluir o modelo ${m.nome}?\n\nIsso libera ${peso} no disco. Depois você pode baixá-lo de novo ou escolher outro.`)) { try { await post("/api/whisper/remover", {modelo: m.id}); toast(`Modelo ${m.nome} excluído. ${peso} liberados.`); } catch (e) { toast(e.message); } refazer(); } }},
+        `🗑 Excluir (libera ${peso})`)));
+  } else {
+    c.append(el("div", {}, el("button", {class: "p", onclick: async () => { try { await post("/api/whisper/instalar", {modelo: m.id}); } catch (e) { toast(e.message, 6000); } refazer(); }},
+      (m.erro ? "Tentar de novo · " : "⬇ Baixar · ") + tam)));
+  }
+  return c;
+}
+async function cfgWhisper(c) {
+  const caixa = el("div", {class: "sec"}); c.append(caixa);
+  const montar = async () => {
+    if (!document.getElementById("cfgCorpo")) return clearInterval(pollWhisper);
+    let w; try { w = await api("/api/whisper/modelos"); } catch (e) { caixa.replaceChildren(el("div", {class: "mudo"}, e.message)); return; }
+    const principais = w.modelos.filter((m) => m.opcao), outros = w.modelos.filter((m) => !m.opcao);
+    caixa.replaceChildren(el("h4", {}, "Whisper: o modelo que transcreve o áudio das aulas"),
+      el("div", {class: "mudo"}, "Escolha o tamanho: Leve, Médio ou Grande (quanto maior, mais preciso e mais pesado). Baixe o que quiser. Para trocar, exclua o atual com 🗑 para liberar espaço e baixe outro, ou mantenha vários e escolha qual usar."),
+      el("div", {class: "cards"}, ...principais.map((m) => cartaoModelo(m, montar))),
+      el("details", {}, el("summary", {class: "mudo"}, "Outros modelos"), el("div", {class: "cards", style: "margin-top:8px"}, ...outros.map((m) => cartaoModelo(m, montar)))),
+      el("div", {class: "mudo", style: "font-size:12px"}, `Em uso nas próximas transcrições: ${w.em_uso}${w.ativo_instalado ? "" : " (o padrão escolhido ainda não está instalado)"}.  Pasta: ${w.pasta}`));
+    clearInterval(pollWhisper);
+    if (w.modelos.some((m) => m.baixando)) pollWhisper = setInterval(montar, 1000);
+  };
+  montar();
+}
+let pollIA = null, pollIAaula = null;
+async function cfgIA(c) {
+  const sec = el("div", {class: "sec"}); c.append(sec);
+  const montar = async () => {
+    if (!document.getElementById("cfgCorpo")) return clearInterval(pollIA);
+    let d; try { d = await api("/api/ia/status"); } catch (e) { sec.replaceChildren(el("div", {class: "mudo"}, e.message)); return; }
+    sec.replaceChildren(...blocosIA(d, montar));
+    clearInterval(pollIA); if (Object.values(d.pull || {}).some((x) => ["preparando", "baixando"].includes(x.estado))) pollIA = setInterval(montar, 1000);
+  };
+  montar();
+}
+function blocosIA(d, refazer) {
+  const o = d.ollama, hw = d.hardware, a = d.ativo, rec = d.recomendado, pull = d.pull || {};
+  const nomes = o.modelos.map((m) => m.nome), saida = [];
+  const usar = async (prov, modelo) => { try { await post("/api/ia/config", {provedor: prov, modelo}); } catch (e) { toast(e.message); } refazer(); };
+  saida.push(el("h4", {}, "IA do seu computador"),
+    el("div", {class: "mudo"}, "O programa procura sozinho uma IA instalada (Ollama, LM Studio...) e a usa para ler a aula transcrita e gerar resumo, conceitos e questões no estilo da sua banca. Tudo roda no seu PC, sem enviar nada para a internet."));
+  const resultado = el("div", {class: "mudo", style: "font-size:12.5px"});
+  saida.push(el("div", {class: "cartao", style: "flex-direction:column;align-items:stretch"},
+    a ? el("div", {style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap"}, el("span", {class: "chip ok"}, `✓ IA pronta: ${a.nome || a.provedor} · ${a.modelo}`),
+          el("button", {onclick: async () => { resultado.textContent = "Testando…"; try { const r = await post("/api/ia/testar", {}); resultado.textContent = `Respondeu em ${r.segundos} s: “${r.resposta}”`; } catch (e) { resultado.textContent = "Falhou: " + e.message; } }}, "Testar a IA"))
+      : el("div", {style: "color:var(--ambar)"}, "Nenhuma IA pronta ainda. Instale o Ollama (gratuito) e baixe um modelo abaixo: leva uns minutos e só precisa fazer uma vez."), resultado));
+  // Ollama
+  const bo = el("div", {class: "cartao", style: "flex-direction:column;align-items:stretch"});
+  if (o.rodando) {
+    bo.append(el("b", {}, `Ollama: ✓ rodando · ${o.modelos.length} modelo(s) instalado(s)`),
+      ...o.modelos.map((m) => el("div", {class: "arq"}, el("b", {}, m.nome), el("span", {class: "mudo"}, fmtB(m.mb * 1e6)),
+        a && a.provedor === "ollama" && a.modelo === m.nome ? el("span", {class: "chip ok"}, "Em uso") : el("button", {onclick: () => usar("auto", m.nome)}, "Usar este"))));
+  } else if (o.instalado) {
+    bo.append(el("b", {}, "Ollama: instalado, mas desligado"), el("div", {}, el("button", {class: "p", onclick: async () => { toast("Ligando o Ollama…", 8000); try { await post("/api/ia/ligar-ollama", {}); } catch (e) { toast(e.message, 8000); } refazer(); }}, "Ligar o Ollama")));
+  } else {
+    bo.append(el("b", {}, "Ollama: não encontrado neste computador"),
+      el("div", {class: "mudo", style: "font-size:12.5px"}, "É um programa gratuito que roda IAs no seu PC. Instale, abra uma vez, volte aqui e clique em Atualizar."),
+      el("div", {class: "lin"}, el("a", {href: "https://ollama.com/download", target: "_blank", rel: "noopener"}, el("button", {class: "p"}, "Baixar o Ollama (site oficial)")), el("button", {onclick: refazer}, "↻ Atualizar")));
+  }
+  saida.push(bo);
+  for (const l of d.locais) saida.push(el("div", {class: "cartao", style: "flex-direction:column;align-items:stretch"}, el("b", {}, `${l.nome}: ✓ servidor local encontrado`),
+    ...l.modelos.map((m) => el("div", {class: "arq"}, el("b", {}, m.nome), a && a.provedor === "openai_local" && a.modelo === m.nome ? el("span", {class: "chip ok"}, "Em uso") : el("button", {onclick: () => usar("openai_local", m.nome)}, "Usar este")))));
+  saida.push(el("div", {class: "mudo", style: "font-size:12.5px"}, d.gemini.chave ? "Gemini (nuvem, usa a internet): ✓ chave encontrada; entra automaticamente se não houver IA local."
+    : "Gemini (opcional, nuvem): para usar, defina a variável de ambiente GEMINI_API_KEY e reinicie o programa."));
+  // computador e modelos recomendados
+  saida.push(el("h4", {}, "Modelos recomendados para o seu computador"),
+    el("div", {class: "mudo", style: "font-size:12.5px"}, `Seu PC: ${hw.ram_gb ? hw.ram_gb + " GB de RAM" : "RAM não detectada"} · placa de vídeo: ${hw.nome ? hw.nome + " (" + hw.vram_gb + " GB)" : "não encontrada (vai rodar no processador, mais devagar)"}.`));
+  const cards = el("div", {class: "cards"});
+  for (const m of d.recomendados) {
+    const ja = nomes.includes(m.id), job = pull[m.id], baixando = job && ["preparando", "baixando"].includes(job.estado);
+    const c = el("div", {class: "cartaoW" + (m.id === rec.id ? " rec" : "")}, el("div", {style: "display:flex;gap:6px;align-items:center;flex-wrap:wrap"}, el("b", {style: "font-size:17px"}, m.nome),
+      el("span", {class: "mudo", style: "font-size:12px"}, m.id), m.id === rec.id ? el("span", {class: "chip", style: "color:var(--azul2);border-color:var(--azul)"}, "recomendado para o seu PC") : null),
+      el("div", {class: "tam"}, "≈ " + fmtB(m.mb * 1e6)), el("div", {class: "mudo", style: "font-size:12.5px"}, m.nota));
+    if (baixando) c.append(el("div", {class: "pbar" + (job.pct == null ? " indet" : "")}, el("div", {style: job.pct == null ? "" : `width:${job.pct}%`})),
+      el("div", {style: "font-size:12.5px"}, job.pct == null ? "Preparando o download…" : `${job.pct}% · ${fmtB(job.baixado)} de ${fmtB(job.total)}` + (job.vel > 0 ? ` · ${fmtB(job.vel)}/s · faltam ~${fmtEta((job.total - job.baixado) / job.vel)}` : "")));
+    else if (ja) c.append(el("span", {class: "chip ok"}, "✓ Instalado"));
+    else {
+      if (job && job.estado === "erro") c.append(el("div", {class: "errobox"}, job.erro));
+      c.append(el("div", {}, el("button", {class: "p", disabled: !o.rodando, title: o.rodando ? "" : "Instale e ligue o Ollama primeiro",
+        onclick: async () => { try { await post("/api/ia/baixar-modelo", {modelo: m.id}); } catch (e) { toast(e.message, 8000); } refazer(); }}, "⬇ Baixar · ≈ " + fmtB(m.mb * 1e6))));
+    }
+    cards.append(c);
+  }
+  saida.push(cards, el("div", {class: "mudo", style: "font-size:12px"}, "Qualquer modelo que você já tenha no Ollama também funciona (aparece na lista acima). Modelos maiores escrevem questões melhores, mas são mais lentos. Conteúdo gerado por IA pode ter erros: confira com a lei e a doutrina."),
+    el("div", {}, el("button", {onclick: refazer}, "↻ Atualizar")));
+  return saida;
+}
+
+/* ======================= editor de regioes da imagem ======================= */
+function abrirEditor(imgId) {
+  const img = S.imgs.find((i) => i.id === imgId); if (!img) return;
+  if (!S.passos.length) return toast("Esta aula ainda não tem passos.");
+  const regs = img.passos.map((p) => ({...p})); let sel = 0, desenho = null;
+  const box = el("div", {id: "edBox"}), imEl = el("img", {src: img.url, alt: "", draggable: "false"}), lista = el("div", {id: "edLista"});
+  box.append(imEl);
+  const pintar = () => {
+    box.querySelectorAll(".edReg").forEach((x) => x.remove());
+    regs.forEach((r, i) => { if (r) box.append(el("div", {class: "edReg" + (i === sel ? " sel" : ""), style: `left:${r.x * 100}%;top:${r.y * 100}%;width:${r.w * 100}%;height:${r.h * 100}%`}, el("b", {}, String(i + 1)))); });
+    lista.replaceChildren(...S.passos.map((p, i) => el("button", {class: (i === sel ? "sel " : "") + (regs[i] ? "feito" : ""), onclick: () => { sel = i; pintar(); }}, `${i + 1}. ${p.titulo}`)));
+  };
+  const pos = (e) => { const r = imEl.getBoundingClientRect(); return {x: clamp((e.clientX - r.left) / r.width, 0, 1), y: clamp((e.clientY - r.top) / r.height, 0, 1)}; };
+  box.addEventListener("pointerdown", (e) => { desenho = {a: pos(e)}; box.setPointerCapture(e.pointerId); e.preventDefault(); });
+  box.addEventListener("pointermove", (e) => { if (!desenho) return; const b = pos(e), a = desenho.a;
+    regs[sel] = {x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(b.x - a.x), h: Math.abs(b.y - a.y)}; pintar(); });
+  box.addEventListener("pointerup", () => { if (!desenho) return; desenho = null; const r = regs[sel]; if (r && (r.w < 0.01 || r.h < 0.01)) regs[sel] = null; else if (sel < S.passos.length - 1) sel++; pintar(); });
+  const fundo = el("div", {class: "fundo"}, el("div", {class: "modal", style: "width:min(1200px,100%)"},
+    el("header", {}, el("h3", {}, "Marcar regiões: escolha o passo à direita e arraste um retângulo sobre a imagem"),
+      el("button", {onclick: () => { regs[sel] = null; pintar(); }}, "Limpar este passo"),
+      el("button", {class: "p", onclick: async () => { try { await salvarRegioes(imgId, regs.map((r) => r || null).filter(Boolean).length === regs.length ? regs : regs.map((r, i) => r || regs.slice(0, i).reverse().find(Boolean) || {x: 0, y: 0, w: 1, h: 1})); toast("Regiões salvas."); abrirConfig("mapa"); } catch (e) { toast(e.message); } }}, "Salvar"),
+      el("button", {class: "ico", onclick: () => abrirConfig("mapa")}, "✕")),
+    el("div", {id: "editor"}, el("div", {id: "edImgWrap"}, box), lista)));
+  $("modais").replaceChildren(fundo);
+  while (regs.length < S.passos.length) regs.push(null);
+  pintar();
+}
+
+/* ======================= questoes: pop-ups durante a aula ======================= */
+async function carregarQuestoes() {
+  const id = S.atual; if (!id) return;
+  try {
+    const r = await api(`/api/aula/${encodeURIComponent(id)}/questoes?banca=${encodeURIComponent(S.cfg.questoes.banca)}`);
+    if (id !== S.atual) return;
+    S.questoes.lista = S.cfg.questoes.so_minha_banca ? r.questoes.filter((q) => q.da_banca) : r.questoes;
+    S.questoes.resumo = r.resumo;
+  } catch (_) { S.questoes.lista = []; }
+  atualizarCartaoQuestoes();
+}
+function cartaoQuestoes() {
+  const Q = S.questoes, n = Q.lista.length, r = Q.resumo || {};
+  const c = el("div", {class: "cartao", id: "cartaoQuestoes"}, el("b", {}, "Questões"));
+  if (!n) { c.append(el("span", {class: "mudo", style: "font-size:12.5px"}, "Esta aula ainda não tem questões. Elas vêm do texto da aula (“Veja como foi cobrado”: questões reais do TEC) ou da IA.")); return c; }
+  c.append(el("span", {class: "chip"}, `${n} questão(ões) nesta aula`), el("span", {class: "chip " + (r.respondidas ? "ok" : "")}, r.respondidas ? `${r.acertos}/${r.respondidas} acertos` : "nenhuma respondida"),
+    el("button", {class: "p", onclick: treinarQuestoes}, "📝 Treinar agora"),
+    el("span", {class: "mudo", style: "font-size:12px"}, S.cfg.questoes.ativo ? "Os pop-ups aparecem sozinhos ao fim de cada trecho." : "Pop-ups durante a aula desligados (⚙ → Questões)."));
+  return c;
+}
+function atualizarCartaoQuestoes() { const x = document.getElementById("cartaoQuestoes"); if (x) x.replaceWith(cartaoQuestoes()); }
+function verificarQuestoes(t, tocando) {                  // chamado a cada 200 ms: dispara quando o video PASSA pelo ponto da questao
+  const prev = S.tAnt; S.tAnt = t; const Q = S.questoes;
+  if (prev == null || !tocando || Q.aberta || !S.cfg.questoes.ativo || t < prev || t - prev > 3) return;
+  const q = Q.lista.find((x) => !Q.vistas.has(x.id) && !((Q.resumo || {}).respostas || {})[x.id] && x.apos_s > prev && x.apos_s <= t);
+  if (q) mostrarQuestao(q, {auto: true});
+}
+function fecharQuestao() { const x = document.getElementById("qpop"); if (x) x.remove(); S.questoes.aberta = false; }
+function treinarQuestoes() { const l = S.questoes.lista; if (!l.length) return; if (S.player) S.player.pause(); S.questoes.aberta = false; mostrarQuestao(l[0], {auto: false, fila: l, i: 0}); }
+function mostrarQuestao(q, opc) {
+  const Q = S.questoes; if (Q.aberta) return; Q.aberta = true; Q.vistas.add(q.id);
+  const estavaTocando = opc.estava != null ? opc.estava : !!(S.player && S.player.isPlaying());     // numa sequencia, lembra se o video estava tocando antes da 1a
+  if (opc.auto && S.cfg.questoes.pausar && S.player) S.player.pause();
+  const retomar = () => { if (opc.auto && estavaTocando && S.player) S.player.play(); };
+  const cab = el("div", {class: "qcab"}, el("b", {}, `Questão ${Q.lista.indexOf(q) + 1} de ${Q.lista.length}`),
+    q.banca ? el("span", {class: "chip"}, [q.banca, q.ano].filter(Boolean).join(" · ")) : null, q.cargo ? el("span", {}, q.cargo) : null,
+    q.origem === "ia" ? el("span", {class: "chip"}, "gerada pela IA") : el("span", {class: "chip ok"}, "questão real de prova"));
+  const alts = el("div", {style: "display:flex;flex-direction:column;gap:8px"}), rod = el("div", {class: "qrod"});
+  const corpo = el("div", {class: "qcorpo"}, el("div", {class: "qenun"}, q.enunciado), alts);
+  let respondida = false;
+  const responder = (l) => {
+    if (respondida) return; respondida = true; const certo = l === q.gabarito;
+    alts.querySelectorAll(".qalt").forEach((b) => { b.disabled = true; if (b.dataset.l === q.gabarito) b.classList.add("certa"); else if (b.dataset.l === l) b.classList.add("errada"); });
+    corpo.append(el("div", {class: "qres " + (certo ? "ok" : "erro")}, certo ? "✔ Acertou!" : `✘ Errou. O gabarito é ${q.gabarito}.`));
+    const cm = q.comentarios || {};
+    const com = [q.comentario, !certo && cm[l] ? `Sua alternativa (${l}): ${cm[l]}` : "", cm[q.gabarito] || ""].filter(Boolean).join("\n\n");
+    if (com) corpo.append(el("div", {class: "mudo", style: "font-size:12px"}, "Comentário"), el("div", {class: "qcom"}, com));
+    post(`/api/aula/${encodeURIComponent(S.atual)}/questoes/resposta`, {qid: q.id, letra: l, certo}).then((r) => { Q.resumo = r; atualizarCartaoQuestoes(); }).catch(() => {});
+    const resp = (Q.resumo || {}).respostas || {};
+    const prox = opc.fila ? opc.fila[(opc.i || 0) + 1] : Q.lista.find((x) => x.id !== q.id && !Q.vistas.has(x.id) && !resp[x.id] && x.apos_s <= S.t + 3);
+    rod.replaceChildren(el("button", {class: "p", onclick: () => { fecharQuestao(); if (prox) setTimeout(() => mostrarQuestao(prox, {...opc, i: (opc.i || 0) + 1, estava: estavaTocando}), 120); else retomar(); }},
+      prox ? "Próxima questão ▶" : (opc.auto ? "Continuar aula ▶" : "Fechar")));
+  };
+  for (const l of Object.keys(q.alternativas)) alts.append(el("button", {class: "qalt", "data-l": l, onclick: () => responder(l)}, el("b", {}, l + ")"), el("span", {}, q.alternativas[l])));
+  rod.append(el("button", {onclick: () => { fecharQuestao(); retomar(); }}, opc.auto ? "Pular e continuar ▶" : "Fechar"));
+  (document.fullscreenElement || document.body).append(el("div", {id: "qpop"}, el("div", {class: "qcard"}, cab, corpo, rod)));
+}
+function cfgQuestoes(c) {
+  c.append(el("div", {class: "sec"}, el("h4", {}, "Questões durante a aula"),
+    lin("Mostrar questões durante a aula", chkCfg("questoes", "ativo", atualizarCartaoQuestoes), "Ao fim de cada trecho o vídeo pausa e aparece uma questão; você responde, vê o gabarito e o comentário e continua a aula."),
+    lin("Pausar o vídeo quando aparecer", chkCfg("questoes", "pausar")),
+    lin("Minha banca", selCfg("questoes", "banca", [["CEBRASPE (Certo/Errado)", "CEBRASPE"], ["FGV (Casos Práticos - A a E)", "FGV"], ["FCC (Letra de Lei e Súmulas - A a E)", "FCC"],
+      ["VUNESP (Objetiva e Direta - A a E)", "VUNESP"], ["GERAL (Múltipla Escolha - A a D)", "Geral"]], carregarQuestoes)),
+    lin("Só questões da minha banca", chkCfg("questoes", "so_minha_banca", carregarQuestoes)),
+    el("div", {class: "mudo", style: "font-size:12.5px"}, "As questões vêm do texto da aula do TEC (questões reais de prova, com gabarito e comentário do professor) e das geradas pela IA, quando você rodou a análise com Ollama ou Gemini.")));
+}
+
+/* ======================= ferramentas da aula: baixar, apostila, Anki, colar HTML ======================= */
+let pollDown = null;
+const baixando = () => !!S.arq && ["video", "audio"].some((t) => S.arq.estado[t] && ["preparando", "baixando", "juntando"].includes(S.arq.estado[t].estado));
+async function carregarArquivos() {
+  const id = S.atual, a = S.aulas.find((x) => x.id === id); if (!a) return;
+  try { const r = await api(`/api/aula/${encodeURIComponent(id)}/arquivos?titulo=${encodeURIComponent(a.titulo)}`); if (id !== S.atual) return; S.arq = r; } catch (_) { return; }
+  atualizarFerramentas(); if (baixando()) monitorarDownloads();
+}
+function monitorarDownloads() {
+  clearInterval(pollDown); const id = S.atual;
+  pollDown = setInterval(async () => {
+    if (id !== S.atual) return clearInterval(pollDown);
+    try { S.arq.estado = await api(`/api/aula/${encodeURIComponent(id)}/download/status`); atualizarFerramentas(); if (!baixando()) { clearInterval(pollDown); await carregarArquivos(); } }
+    catch (_) { clearInterval(pollDown); }
+  }, 1000);
+}
+function atualizarFerramentas() { const x = document.getElementById("cartaoFerr"); const a = S.aulas.find((y) => y.id === S.atual); if (x && a) x.replaceWith(cartaoFerramentas(a)); }
+function textoJob(j) {
+  if (j.estado === "juntando") return "Juntando vídeo e áudio…";
+  if (j.estado === "preparando" || (j.pct == null && !j.baixado)) return "Preparando…";
+  const parte = j.partes > 1 ? ` (parte ${j.parte} de ${j.partes})` : "";
+  return `Baixando${parte} · ${j.pct ?? 0}% · ${fmtB(j.baixado)} de ${fmtB(j.total)}` + (j.vel > 0 ? ` · ${fmtB(j.vel)}/s` + (j.eta != null ? ` · faltam ~${fmtEta(j.eta)}` : "") : "");
+}
+function linhaDownload(tipo, a) {
+  const arq = S.arq || {estado: {}, mb_por_min: {}, arquivos: []}, job = arq.estado[tipo], dur = duracaoAtual() || a.duracao || 0;
+  const opcoes = tipo === "video" ? [["1080p", "1080p · Full HD"], ["720p", "720p · HD"], ["480p", "480p · leve"]] : [["192k", "192 kbps · alta qualidade"], ["64k", "64 kbps · super leve"]];
+  const sel = el("select", {onchange: () => { S.arqSel[tipo] = sel.value; }}, ...opcoes.map(([v, t]) => el("option", {value: v}, dur ? `${t} (≈ ${fmtB((arq.mb_por_min[v] || 0) * dur / 60 * 1e6)})` : t)));
+  sel.value = S.arqSel[tipo];
+  const lin = el("div", {class: "lin", style: "gap:8px"}, el("b", {style: "min-width:160px"}, tipo === "video" ? "🎬 Vídeo (com áudio)" : "🎧 Só o áudio (MP3)"), sel);
+  if (job && ["preparando", "baixando", "juntando"].includes(job.estado)) {
+    lin.append(el("div", {style: "flex:1;min-width:240px;display:flex;flex-direction:column;gap:4px"},
+      el("div", {class: "pbar" + (job.pct == null ? " indet" : "")}, el("div", {style: job.pct == null ? "" : `width:${job.pct}%`})), el("div", {style: "font-size:12.5px"}, textoJob(job))));
+  } else {
+    lin.append(el("button", {class: "p", onclick: () => baixarMidia(tipo, sel.value)}, "⬇ Baixar"));
+    if (job && job.estado === "pronto") lin.append(el("span", {class: "chip ok"}, "✓ baixado"));
+    if (job && job.estado === "erro") lin.append(el("div", {class: "errobox", style: "flex-basis:100%"}, job.erro));
+  }
+  return lin;
+}
+async function baixarMidia(tipo, opcao) {
+  const a = S.aulas.find((x) => x.id === S.atual);
+  try { await post(`/api/aula/${encodeURIComponent(S.atual)}/download`, {tipo, opcao, titulo: a.titulo});
+    S.arq.estado = await api(`/api/aula/${encodeURIComponent(S.atual)}/download/status`); atualizarFerramentas(); monitorarDownloads(); }
+  catch (e) { toast(e.message, 6000); }
+}
+async function gerarEstudo(tipo) {
+  const a = S.aulas.find((x) => x.id === S.atual); toast(tipo === "anki" ? "Montando os flashcards…" : "Montando a apostila em PDF…", 20000);
+  try { const r = await post(`/api/aula/${encodeURIComponent(S.atual)}/${tipo}`, {titulo: a.titulo, banca: S.cfg.questoes.banca});
+    toast(tipo === "anki" ? `Flashcards prontos: ${r.total_cards} cards. Baixe na lista abaixo.` : `Apostila pronta (${r.conceitos} conceitos, ${r.questoes} questões). Abra na lista abaixo.`, 8000); await carregarArquivos(); }
+  catch (e) { toast(e.message, 9000); }
+}
+function arquivoItem(f) {
+  const ic = {video: "🎬", audio: "🎧", pdf: "📄", anki: "🧠"}[f.tipo] || "📁";
+  return el("div", {class: "arq"}, el("span", {}, ic), el("span", {style: "flex:1;min-width:160px;overflow-wrap:anywhere"}, f.nome), el("span", {class: "mudo"}, fmtB(f.bytes)),
+    el("a", {href: f.url, target: "_blank", rel: "noopener", download: f.tipo === "pdf" ? null : ""}, f.tipo === "pdf" ? "Abrir" : "Abrir / salvar"),
+    el("button", {title: "Apagar do disco", onclick: async () => {
+      if (!confirm(`Excluir ${f.nome}?\nIsso libera ${fmtB(f.bytes)}.`)) return;
+      try { await post(`/api/aula/${encodeURIComponent(S.atual)}/arquivos/excluir`, {nome: f.nome, titulo: (S.aulas.find((x) => x.id === S.atual) || {}).titulo}); toast("Arquivo excluído."); carregarArquivos(); } catch (e) { toast(e.message); } }}, "🗑"));
+}
+function cartaoFerramentas(a) {
+  const c = el("div", {class: "cartao", id: "cartaoFerr", style: "flex-direction:column;align-items:stretch"});
+  c.append(el("b", {}, "Ferramentas da aula"), linhaDownload("video", a), linhaDownload("audio", a),
+    el("div", {class: "lin", style: "gap:8px"}, el("b", {style: "min-width:160px"}, "📚 Material de estudo"),
+      el("button", {onclick: () => gerarEstudo("apostila")}, "📄 Gerar apostila (PDF)"), el("button", {onclick: () => gerarEstudo("anki")}, "🧠 Flashcards Anki"),
+      el("button", {onclick: abrirColarHtml}, "📋 Colar HTML do TEC")));
+  const arqs = (S.arq && S.arq.arquivos) || [];
+  if (arqs.length) c.append(el("div", {class: "mudo", style: "font-size:12px"}, "Arquivos desta aula"), ...arqs.map(arquivoItem));
+  return c;
+}
+function abrirColarHtml() {
+  const a = S.aulas.find((x) => x.id === S.atual); if (!a) return;
+  const area = el("textarea", {id: "txtArea", placeholder: "Cole aqui o código HTML da aula (ou do caderno de questões) do TEC Concursos…", style: "min-height:240px"});
+  const nome = el("input", {value: a.titulo, style: "flex:1;min-width:240px"}), msg = el("div", {class: "mudo", style: "font-size:12.5px"});
+  const importar = async () => {
+    if (area.value.length < 300) return toast("Cole o HTML completo da página.");
+    try { const r = await post("/api/tec/importar", {conteudo_html: area.value, nome_aula: nome.value || null, video_id: S.atual});
+      toast(`Texto importado (${r.caracteres} caracteres). O mapa e as questões foram atualizados.`, 7000); fecharModal(); await carregarMaterial(); await carregarMapa(); }
+    catch (e) { msg.textContent = e.message; }
+  };
+  const gerarPdf = async () => {
+    if (area.value.length < 300) return toast("Cole o HTML completo da página.");
+    msg.textContent = "Gerando o PDF…";
+    try { const r = await post("/api/tec/gerar_pdf", {nome_aula: nome.value || a.titulo, conteudo_html: area.value});
+      msg.replaceChildren("PDF pronto: ", el("a", {href: r.url_pdf, target: "_blank", rel: "noopener", style: "color:var(--azul2)"}, r.nome_arquivo)); }
+    catch (e) { msg.textContent = e.message; }
+  };
+  const fundo = el("div", {class: "fundo", onclick: (e) => { if (e.target === fundo) fecharModal(); }}, el("div", {class: "modal"},
+    el("header", {}, el("h3", {}, "Colar HTML do TEC Concursos"), el("button", {class: "ico", onclick: fecharModal}, "✕")),
+    el("div", {class: "corpo"}, el("div", {class: "mudo", style: "font-size:12.5px"}, "No TEC, salve a página com a extensão SingleFile e abra o arquivo no Bloco de Notas (ou use Ctrl+U para ver o código-fonte), copie tudo (Ctrl+A, Ctrl+C) e cole aqui."),
+      el("div", {class: "lin"}, el("label", {style: "min-width:110px"}, "Nome da aula"), nome), area, msg,
+      el("div", {class: "lin"}, el("button", {class: "p", onclick: importar}, "Importar para esta aula"), el("button", {onclick: gerarPdf}, "Gerar PDF do caderno (TEC CONCURSO)")))));
+  $("modais").replaceChildren(fundo); area.focus();
+}
+
+/* ======================= Professor IA: resumo, conceitos e questoes a partir da transcricao ======================= */
+async function carregarIA() {
+  const id = S.atual; if (!id) return;
+  try { const r = await api(`/api/aula/${encodeURIComponent(id)}/ia/status`); if (id !== S.atual) return; S.ia = r; } catch (_) { return; }
+  atualizarCartaoIA(); if (S.ia.job && ["preparando", "gerando"].includes(S.ia.job.estado)) monitorarIA();
+}
+function monitorarIA() {
+  clearInterval(pollIAaula); const id = S.atual;
+  pollIAaula = setInterval(async () => {
+    if (id !== S.atual) return clearInterval(pollIAaula);
+    try { S.ia = await api(`/api/aula/${encodeURIComponent(id)}/ia/status`); atualizarCartaoIA();
+      if (!S.ia.job || !["preparando", "gerando"].includes(S.ia.job.estado)) { clearInterval(pollIAaula); carregarQuestoes();
+        toast(S.ia.job && S.ia.job.estado === "erro" ? "A IA não terminou: " + S.ia.job.erro : "O Professor IA terminou: questões e resumo prontos.", 7000); } }
+    catch (_) { clearInterval(pollIAaula); }
+  }, 1500);
+}
+function atualizarCartaoIA() { const x = document.getElementById("cartaoIA"); const a = S.aulas.find((y) => y.id === S.atual); if (x && a) x.replaceWith(cartaoProfessorIA(a)); }
+function cartaoProfessorIA(a) {
+  const c = el("div", {class: "cartao", id: "cartaoIA", style: "flex-direction:column;align-items:stretch"}), st = S.ia || {}, job = st.job, pronto = st.pronto;
+  const rodando = job && ["preparando", "gerando"].includes(job.estado);
+  c.append(el("div", {style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap"}, el("b", {}, "✨ Professor IA (concursos)"),
+    st.ia ? el("span", {class: "chip ok"}, `IA: ${st.ia.nome || st.ia.provedor} · ${st.ia.modelo}`) : el("span", {class: "chip"}, "nenhuma IA encontrada"),
+    st.ia ? null : el("button", {class: "p", onclick: () => abrirConfig("ia")}, "Instalar a IA local")));
+  if (rodando) c.append(el("div", {class: "pbar" + (job.pct == null ? " indet" : "")}, el("div", {style: job.pct == null ? "" : `width:${job.pct}%`})), el("div", {style: "font-size:12.5px"}, job.etapa || "Trabalhando…"));
+  else {
+    if (job && job.estado === "erro") c.append(el("div", {class: "errobox"}, job.erro));
+    if (pronto) c.append(el("div", {style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap"},
+      el("span", {class: "chip ok"}, `✓ ${pronto.questoes} questão(ões) · ${pronto.conceitos} conceito(s) · ${pronto.banca.split("(")[0].trim()} · ${pronto.gerado_em}`),
+      pronto.falhas ? el("span", {class: "chip", style: "color:var(--ambar)"}, `⚠ ${pronto.falhas} trecho(s) falharam: gere de novo, o que já deu certo fica guardado`) : null));
+    const n = el("select", {title: "Quantas questões gerar"}, ...[3, 6, 10, 15].map((v) => el("option", {value: v}, `${v} questões`))); n.value = "6";
+    c.append(el("div", {class: "lin", style: "gap:8px"}, n, el("button", {class: "p", onclick: async () => {
+        try { await post(`/api/aula/${encodeURIComponent(S.atual)}/ia/gerar`, {banca: S.cfg.questoes.banca, questoes: Number(n.value)}); await carregarIA(); monitorarIA(); }
+        catch (e) { toast(e.message, 9000); } }}, pronto ? "Gerar de novo" : "✨ Gerar questões e resumo com a IA"),
+      pronto ? el("button", {onclick: async () => { if (!confirm("Apagar o resumo, os conceitos e as questões gerados pela IA desta aula?")) return;
+        await post(`/api/aula/${encodeURIComponent(S.atual)}/ia/limpar`, {}); await carregarIA(); carregarQuestoes(); toast("Conteúdo da IA apagado."); }}, "🗑 Apagar o conteúdo da IA") : null));
+  }
+  c.append(el("div", {class: "mudo", style: "font-size:12px"}, "A IA lê a transcrição da aula e cria resumo, conceitos e questões no estilo da sua banca (⚙ → Questões). As questões viram pop-ups e entram na apostila e no Anki. Só vale com a aula transcrita. A IA pode errar: confira."));
+  return c;
+}
+
+/* ======================= inicio ======================= */
+async function init() {
+  S.cfg = await api("/api/plataforma/config");
+  document.body.classList.toggle("sb-fechada", !!S.cfg.sidebar.recolhida);
+  await recarregarDados(); renderPlaylists();
+  const urls = Object.keys(S.dados.playlists), ultima = localStorage.getItem("plat.playlist");
+  escolherPlaylist(urls.includes(ultima) ? ultima : (urls[0] || null)); if (S.playlist) $("selPlaylist").value = S.playlist;
+  ligarControles(); aplicarGeometria();
+  setInterval(() => atualizarTempo(false), 200); setInterval(verificarVersaoMapa, 2000);
+  window.addEventListener("beforeunload", reportarAoSair); document.addEventListener("visibilitychange", () => { if (document.hidden) reportar(true); });
+  const h = location.hash.slice(1), alvo = S.aulas.find((a) => a.id === h) || S.aulas.find((a) => !(S.progresso[a.id] || {}).concluido) || S.aulas[0];
+  if (alvo) abrirAula(alvo.id); else renderInfoAula(null);
+}
+init().catch((e) => { document.body.append(el("div", {class: "vazio-geral"}, "Erro ao iniciar: " + e.message)); });
+
+</script>
+</body></html>

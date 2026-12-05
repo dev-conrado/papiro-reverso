@@ -1,0 +1,63 @@
+# Ambientes virtuais e Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+env/
+.env
+
+# Arquivos gerados e mÃ­dias pesadas (Ã¡udios, vÃ­deos e apostilas locais)
+output/audios/*
+output/videos/*
+output/apostilas_pdf/*
+output/anki/*
+output/mapas_mentais/*
+
+# Manter a estrutura de pastas do output no git
+!output/audios/.gitkeep
+!output/videos/.gitkeep
+!output/apostilas_pdf/.gitkeep
+!output/anki/.gitkeep
+!output/mapas_mentais/.gitkeep
+
+# Dados locais do usuÃ¡rio
+dados_plataforma.json
+
+# IDEs e editores
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log
+
+# Etapa 1: banco, caixa de entrada do TEC e sessoes do robo (contem conteudo pago e cookies)
+papiro.db
+papiro.db-*
+tec_inbox/
+tec_perfis/
+contas/
+tec_robo.log
+tec_robo_estado.json
+tec_robo_config.json
+
+# Plataforma: configuracoes, mapas/imagens do usuario, modelos baixados, banco e ambiente virtual
+config_plataforma.json
+dados_mapas/
+modelos/
+papiro.db
+papiro.db-*
+.venv/
+tec_inbox/
+contas/
+
+respostas_questoes.json
+
+# Transcricoes geradas localmente e mapas pessoais do usuario
+output/transcricoes/*
+!output/transcricoes/.gitkeep
+mapas_texto/*
+!mapas_texto/LEIA-ME.txt
+!mapas_texto/EXEMPLO*/
+!mapas_texto/EXEMPLO*/**

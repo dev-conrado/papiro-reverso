@@ -158,12 +158,12 @@ def gerar_pdf_aula(dados_aula: dict, nome_arquivo_saida: str) -> str:
         pdf.ln(1)
 
     # 3. Tabela Comparativa de Confronto
-    pdf.titulo_secao("3. QUADRO COMPARATIVO: REGRA GERAL vs. PEGADINHA", "Tabela de memorizacao visual")
-    pdf.tabela_comparativa(
-        "A interpretacao das normas exige analise contextual. Os atos da administracao subordinam-se estritamente a previsao legal, preservando os direitos dos administrados.",
-        "A banca examinadora frequentemente substitui termos como 'discricionario' por 'vinculado', ou omite excecoes legais para tornar assertivas incorretas."
-    )
-    pdf.ln(2)
+    quadro = dados_aula.get("quadro") or []                    # so aparece se houver conteudo real (nada de texto generico)
+    if quadro:
+        pdf.titulo_secao("3. QUADRO COMPARATIVO: REGRA GERAL vs. PEGADINHA", "Tabela de memorizacao visual")
+        for item in quadro[:8]:
+            pdf.tabela_comparativa(item.get("regra", ""), item.get("pegadinha", ""))
+        pdf.ln(2)
 
     # 4. Questões de Concurso no Padrão Exato da Banca
     pdf.titulo_secao(f"4. SIMULADO DIRECIONADO - ESTILO {banca.upper()}", "Treinamento pratico com foco no gabarito")

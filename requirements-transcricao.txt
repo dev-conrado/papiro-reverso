@@ -1,0 +1,15 @@
+# OPCIONAL e pesado: so para transcrever o audio das videoaulas e analisar com IA.
+# Instale com um clique em Instalar_Transcricao.bat (precisa tambem do ffmpeg no PATH para baixar audio).
+# Testado pelo usuario no Python 3.13.7: faster-whisper 1.2.1, ctranslate2 4.9.0, av 13.1.0
+faster-whisper>=1.1.0
+ctranslate2>=4.5.0           # tem pacote para o Python 3.13
+av<14                        # PyAV 14+ removeu 'metadata_errors', que o faster-whisper 1.2.x usa (erro no teste do usuario com av 19)
+ollama>=0.3.0
+google-genai>=0.1.0
+# Alternativa ao faster-whisper (muito maior, traz o torch):
+# openai-whisper
+# torch
+# OCR de prints PNG/JPG e PDF com texto:
+# pytesseract
+# pillow
+# pypdf

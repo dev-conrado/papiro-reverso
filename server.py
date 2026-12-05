@@ -4,7 +4,7 @@ import asyncio
 from pathlib import Path
 from fastapi import FastAPI, BackgroundTasks, HTTPException
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel
 from yt_dlp import YoutubeDL
 
@@ -16,15 +16,39 @@ from ai_processor import gerar_analise_pedagogica
 from pdf_builder import gerar_pdf_aula
 from anki_exporter import exportar_para_anki
 from mindmap_generator import gerar_mapa_mental_interativo, construir_arvore_padrao
+import banco
+import ingestor
+from pipeline_analise import analisar_video
+from ai_processor import IAIndisponivel
+from rotas_conhecimento import router as router_conhecimento
+from rotas_ia import router as router_ia
+from rotas_indice import router as router_indice
+from rotas_plataforma import router as router_plataforma
 
-import sys
 app = FastAPI(title="Plataforma Concursos - Papiro Reverso")
+app.include_router(router_conhecimento)
+app.include_router(router_ia)
+app.include_router(router_indice)
+app.include_router(router_plataforma)
 
-if getattr(sys, "frozen", False):
-    BASE_DIR = Path(sys.executable).resolve().parent
-else:
-    BASE_DIR = Path(__file__).resolve().parent
 
+def analise_da_aula(video_id: str, titulo: str, banca: str) -> dict:
+    """
+    Usa a analise REAL (transcricao em blocos + aula do TEC, com cache) quando a aula ja foi
+    transcrita. Senao cai no comportamento antigo (generico), sem gravar nada no cache.
+    """
+    try:
+        res = analisar_video(video_id, banca)
+        if res:
+            return res
+    except IAIndisponivel as e:
+        print(f"[Aviso] {e} - usando modo generico.")
+    except Exception as e:  # noqa: BLE001
+        print(f"[Aviso] Analise em blocos falhou ({e}) - usando modo generico.")
+    return gerar_analise_pedagogica(
+        f"Conteúdo completo da aula {titulo} com tópicos e conceitos para concurso.", titulo, banca=banca)
+
+BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 OUTPUT_DIR = BASE_DIR / "output"
 
@@ -110,13 +134,24 @@ def extrair_info_playlist_rapido(url: str):
 
 @app.get("/")
 def index():
-    return FileResponse(str(STATIC_DIR / "index.html"))
+    return RedirectResponse("/plataforma")
+
+
+@app.get("/classico")
+def pagina_classica():
+    """A pagina antiga (static/index.html), se voce ainda a tiver na pasta static."""
+    pagina = STATIC_DIR / "index.html"
+    return FileResponse(str(pagina)) if pagina.exists() else RedirectResponse("/plataforma")
 
 @app.post("/api/playlist/carregar")
 def carregar_playlist(req: PlaylistRequest):
     try:
         titulo_pl, aulas = extrair_info_playlist_rapido(req.url)
         salvar_playlist(req.url, titulo_pl, aulas)
+        for a in aulas:
+            if a.get("id"):
+                banco.garantir_aula(a["id"], a["titulo"], duracao=a.get("duracao"))
+        ingestor.revincular_pendentes()
         dados = carregar_dados()
         return {
             "status": "sucesso",
@@ -142,7 +177,7 @@ def salvar_progresso_aula(req: ProgressoRequest):
 @app.post("/api/configuracoes")
 def salvar_config(cfg: ConfigRequest):
     dados = carregar_dados()
-    dados["configuracoes"] = cfg.dict()
+    dados["configuracoes"] = cfg.model_dump() if hasattr(cfg, "model_dump") else cfg.dict()      # pydantic 2 (e 1, por garantia)
     salvar_dados(dados)
     return {"status": "ok", "configuracoes": dados["configuracoes"]}
 
@@ -168,11 +203,7 @@ def obter_conteudo_aula(video_id: str, banca: str = "CEBRASPE (Certo/Errado)"):
     duracao = (aula_encontrada.get("duracao") or 600) if aula_encontrada else 600
 
     # Gera análise pedagógica adaptada à banca
-    res_pedagogico = gerar_analise_pedagogica(
-        f"Conteúdo completo da aula {titulo_aula} com tópicos e conceitos para concurso.",
-        titulo_aula,
-        banca=banca
-    )
+    res_pedagogico = analise_da_aula(video_id, titulo_aula, banca)
 
     # Associa timestamps específicos no vídeo para disparo das questões pop-up durante a aula!
     questoes = res_pedagogico.get("questoes", [])
@@ -184,10 +215,14 @@ def obter_conteudo_aula(video_id: str, banca: str = "CEBRASPE (Certo/Errado)"):
         tempo_disparo = idx * intervalo
         if tempo_disparo >= duracao:
             tempo_disparo = max(15, duracao - (len(questoes) - idx + 1) * 15)
+        apos = q.get("apos_s")
+        if isinstance(apos, (int, float)) and 0 < apos < duracao:
+            tempo_disparo = int(apos)          # questao aparece logo depois do trecho que ela cobre
         timestamps_questoes.append({
             "tempo_segundos": tempo_disparo,
             "questao": q
         })
+    timestamps_questoes.sort(key=lambda x: x["tempo_segundos"])
 
     # Constrói a árvore de nós do mapa mental com timestamps sincronizados com o vídeo
     arvore_mapa = res_pedagogico.get("mapa_mental")
@@ -196,7 +231,8 @@ def obter_conteudo_aula(video_id: str, banca: str = "CEBRASPE (Certo/Errado)"):
 
     # Atribui timestamps ordenados aos nós do mapa mental para expansão durante o vídeo
     def atribuir_timestamps_mapa(no, tempo_base, passo):
-        no["timestamp"] = tempo_base
+        if not isinstance(no.get("timestamp"), (int, float)):   # mantem o tempo real vindo da transcricao
+            no["timestamp"] = tempo_base
         tempo_atual = tempo_base + passo
         if "filhos" in no and no["filhos"]:
             passo_filho = passo / len(no["filhos"])
@@ -232,11 +268,7 @@ def endpoint_gerar_pdf_aula(video_id: str, banca: str = "CEBRASPE (Certo/Errado)
     caminho_pdf = DIR_PDFS / nome_pdf
 
     # Gera análise docente com foco na banca
-    res_pedagogico = gerar_analise_pedagogica(
-        f"Conteúdo completo da aula {titulo_aula} com conceitos e simulado.",
-        titulo_aula,
-        banca=banca
-    )
+    res_pedagogico = analise_da_aula(video_id, titulo_aula, banca)
     gerar_pdf_aula(res_pedagogico, nome_pdf)
 
     return {
@@ -256,11 +288,7 @@ def endpoint_gerar_anki_aula(video_id: str, banca: str = "CEBRASPE (Certo/Errado
                 break
 
     nome_sanit = sanitizar_nome(titulo_aula)
-    res_pedagogico = gerar_analise_pedagogica(
-        f"Conteúdo completo da aula {titulo_aula} para flashcards de concurso.",
-        titulo_aula,
-        banca=banca
-    )
+    res_pedagogico = analise_da_aula(video_id, titulo_aula, banca)
     resultado_anki = exportar_para_anki(res_pedagogico, f"Flashcards_{nome_sanit}")
 
     return {

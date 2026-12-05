@@ -1,0 +1,26 @@
+MAPAS MENTAIS EM TEXTO  (um por video)
+=====================================
+
+Cada video tem a sua pasta aqui. O nome da pasta so precisa TERMINAR com o codigo do video entre colchetes:
+
+    mapas_texto/Aula 02 - Transitividade [AAAAAAAAAA2]/mapa.txt
+
+O jeito mais facil: na plataforma, abra a aula e clique em "Abrir no Bloco de Notas" (cartao "Mapa em texto").
+Ele cria a pasta e o arquivo, ja com instrucoes. Edite, salve (Ctrl+S) e o mapa atualiza sozinho em ~2 segundos.
+
+Escrita (exemplo completo na pasta "EXEMPLO - Acentuacao"):
+
+    0:10 Acentuação > filho Oxitona 1:20
+    Acentuação > filho Paroxitona 2:00
+    Acentuação > filho Proparoxitona 2:30
+    Oxitona > filho Divisão silábica 4:00
+
+  - o tempo do PAI vem antes do nome; o tempo do FILHO vem depois do nome;
+  - a palavra "filho" e opcional; da para encadear:  A > B 1:00 > C 2:00
+  - em vez de setas, pode usar RECUOS (espacos): cada linha recuada e filha da linha de cima;
+  - depois de uma barra | vai a explicacao e depois de ! a pegadinha;
+  - tempos: 1:20   1:02:30   80s   1m20s;   linhas com # sao ignoradas;
+  - sem tempo = o item aparece junto com o pai.
+
+Se algo estiver estranho (um pai que nao existe, tempo antes do pai...), o cartao "Mapa em texto" mostra os avisos com o numero da linha.
+Para a pasta EXEMPLO nao interferir, o codigo dela (EXEMPLO0001) nao e de nenhum video.

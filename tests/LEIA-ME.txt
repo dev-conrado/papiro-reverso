@@ -1,0 +1,12 @@
+TESTES USADOS NO DESENVOLVIMENTO (Linux; ajuste os caminhos /tmp e /mnt antes de usar no Windows)
+
+  fake_ollama.py          Ollama de MENTIRA (mesmo protocolo HTTP): lista modelos, conversa e baixa modelo com progresso.
+                          Modos: FAKE_MODO=lixo (JSON quebrado), off (questao fora do assunto), erro500. Testa o encanamento e os filtros,
+                          NAO a qualidade de um modelo de verdade.
+  test_ia.py / test_ia2.py   detecao da IA, download de modelo, Professor IA, integracao com pop-ups, apostila, PDF e Anki.
+  test_pdf*.py            PDF e Anki com fpdf2 e genanki REAIS (copiados do .venv; sao Python puro) e textos dificeis.
+  test_back.py / test_av.py  Whisper automatico, CUDA, PyAV quebrado, ffmpeg.
+  t_ia_ui.js / t_whisper_ui.js   testes no navegador (Playwright) de ponta a ponta.
+  regressao.sh            roda tudo em sequencia.
+Precisa de PYTHONPATH com stub2 (modulos de mentira: faster_whisper, yt_dlp, fastapi...) e do fpdf2/genanki reais para o PDF.
+Nao testado em maquina real: modelos de IA e Whisper de verdade, downloads reais, .bat no Windows.
